@@ -6,6 +6,7 @@ import { MATERIAL_MAX_BYTES } from "@/lib/format";
 import { browserSupabase } from "@/lib/supabase/browser";
 import type { Material } from "@/lib/types";
 import { addMaterial, deleteMaterial, setMaterialPreview, type MaterialState } from "./actions";
+import { MaterialDownload } from "@/components/MaterialDownload";
 
 const BUCKET = "lecture-materials";
 
@@ -111,9 +112,9 @@ function MaterialItem({ material: m }: { material: Material }) {
         )}
       </div>
       <div className="flex items-center gap-2 text-sm">
-        <a href={`/api/materials/${m.id}`} className="rounded-ui px-3 py-1.5 text-ink-soft underline underline-offset-4 hover:text-ink">
+        <MaterialDownload id={m.id} className="rounded-ui px-3 py-1.5 text-ink-soft underline underline-offset-4 hover:text-ink">
           열어 보기
-        </a>
+        </MaterialDownload>
         <form action={setMaterialPreview}>
           <input type="hidden" name="id" value={m.id} />
           <input type="hidden" name="preview" value={m.preview ? "false" : "true"} />

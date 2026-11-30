@@ -11,6 +11,7 @@ import { LectureForm } from "../../LectureForm";
 import { MaterialManager } from "../../MaterialManager";
 import { OfflineChatForm } from "../../OfflineChatForm";
 import { LECTURE_STATUS_TEXT } from "../../status";
+import { MaterialDownload } from "@/components/MaterialDownload";
 
 export const metadata: Metadata = { title: "강의 만들기 | 선배클래스", robots: { index: false } };
 
@@ -101,9 +102,9 @@ async function LectureEditor({ params, searchParams }: PageProps<"/instructor/le
                 <ul className="max-w-3xl border-t border-ink text-sm">
                   {lecture.materials.map((m) => (
                     <li key={m.id} className="flex justify-between gap-4 border-b border-rule py-3">
-                      <a href={`/api/materials/${m.id}`} className="underline underline-offset-4">
+                      <MaterialDownload id={m.id} className="underline underline-offset-4">
                         {m.title}
-                      </a>
+                      </MaterialDownload>
                       <span className="text-ink-soft">{m.preview ? "맛보기 · " : ""}{m.pages ? `${m.pages}쪽` : "PDF"}</span>
                     </li>
                   ))}

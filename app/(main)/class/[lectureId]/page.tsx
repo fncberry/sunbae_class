@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth";
 import { OPTION_LABEL, courseLabel } from "@/lib/format";
 import { getClassroom, type ClassMaterial } from "@/lib/learning";
 import { listLectureQuestions } from "@/lib/questions";
+import { MaterialDownload } from "@/components/MaterialDownload";
 
 export const metadata: Metadata = { title: "강의실 | 선배클래스", robots: { index: false } };
 
@@ -128,13 +129,13 @@ function MaterialRow({ material: m, open }: { material: ClassMaterial; open: boo
         </p>
       </div>
       {open ? (
-        <a
-          href={`/api/materials/${m.id}`}
+        <MaterialDownload
+          id={m.id}
           className="inline-flex items-center gap-1.5 rounded-ui border border-ink px-4 py-2 text-sm font-medium hover:bg-wash"
         >
           <FileDown size={15} aria-hidden />
           받기
-        </a>
+        </MaterialDownload>
       ) : (
         <span className="inline-flex items-center gap-1.5 text-sm text-ink-faint">
           <Lock size={14} aria-hidden />
