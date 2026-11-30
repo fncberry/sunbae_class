@@ -22,7 +22,7 @@ async function AdminLectures() {
 
   return (
     <DashboardShell area="운영자" nav={adminNav("lectures", counts)}>
-      <div className="max-w-5xl px-8 py-12">
+      <div className="max-w-5xl px-6 py-8 md:px-8 md:py-12">
         <h1 className="font-serif text-3xl font-bold">강의 검수</h1>
         <p className="mt-2 max-w-[62ch] leading-relaxed text-ink-soft">
           기출문제 원본이나 교수님 강의자료를 그대로 옮긴 내용이 없는지, 첫 강의가 맛보기로 볼 만한지 확인하세요. 판매를 시작하면 바로 과목 페이지에 올라가요.

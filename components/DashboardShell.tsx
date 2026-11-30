@@ -12,7 +12,30 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen">
+    <div className="min-h-screen md:flex">
+      {/* 768px 미만: 왼쪽 메뉴 대신 위쪽 메뉴 줄 */}
+      <header className="border-b border-rule px-6 py-4 md:hidden">
+        <div className="flex items-baseline justify-between gap-4">
+          <Link href="/" className="font-serif text-lg font-bold">
+            선배클래스 <span className="ml-1 text-sm font-normal text-ink-faint">{area}</span>
+          </Link>
+          <Link href="/" className="shrink-0 text-sm text-ink-soft underline-offset-4 hover:underline">
+            사이트로
+          </Link>
+        </div>
+        <nav className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+          {nav.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className={item.active ? "font-semibold underline underline-offset-4" : "text-ink-soft hover:text-ink"}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      </header>
       <aside className="hidden w-56 shrink-0 flex-col border-r border-rule px-6 py-6 md:flex">
         <Link href="/" className="font-serif text-xl font-bold">
           선배클래스
@@ -35,7 +58,7 @@ export function DashboardShell({
           사이트로 돌아가기
         </Link>
       </aside>
-      <div className="flex-1 overflow-x-hidden">{children}</div>
+      <div className="min-w-0 flex-1 overflow-x-hidden">{children}</div>
     </div>
   );
 }

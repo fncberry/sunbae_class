@@ -38,7 +38,7 @@ async function AdminSettlements() {
 
   return (
     <DashboardShell area="운영자" nav={adminNav("settlements", counts)}>
-      <div className="max-w-5xl px-8 py-12">
+      <div className="max-w-5xl px-6 py-8 md:px-8 md:py-12">
         <h1 className="font-serif text-3xl font-bold">정산</h1>
         <p className="mt-2 max-w-[62ch] leading-relaxed text-ink-soft">
           강사 몫은 결제 금액의 {INSTRUCTOR_SHARE_PERCENT}%예요. 시험일이 지난 결제만 정산할 수 있어요. 계좌이체를 마친 뒤 지급 완료를 눌러 주세요.
@@ -104,28 +104,30 @@ async function AdminSettlements() {
           {paid.length === 0 ? (
             <p className="mt-3 text-ink-soft">아직 보낸 정산이 없어요.</p>
           ) : (
-            <table className="mt-4 w-full text-sm">
-              <thead className="text-left text-ink-soft">
-                <tr className="border-b border-ink">
-                  <th className="py-2.5 font-normal">강사</th>
-                  <th className="py-2.5 font-normal">정산 달</th>
-                  <th className="py-2.5 text-right font-normal">보낸 금액</th>
-                  <th className="py-2.5 pl-6 font-normal">보낸 날</th>
-                  <th className="py-2.5 pl-6 font-normal">계좌</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paid.map((s) => (
-                  <tr key={s.id} className="border-b border-rule align-top">
-                    <td className="py-3">{s.instructor.nickname}</td>
-                    <td className="py-3">{periodLabel(s.period)}</td>
-                    <td className="py-3 text-right">{won(s.payout)}</td>
-                    <td className="py-3 pl-6">{s.paidAt && koDateOf(s.paidAt)}</td>
-                    <td className="py-3 pl-6 text-ink-soft">{s.paidTo}</td>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm min-w-[34rem]">
+                <thead className="text-left text-ink-soft">
+                  <tr className="border-b border-ink">
+                    <th className="py-2.5 font-normal">강사</th>
+                    <th className="py-2.5 font-normal">정산 달</th>
+                    <th className="py-2.5 text-right font-normal">보낸 금액</th>
+                    <th className="py-2.5 pl-6 font-normal">보낸 날</th>
+                    <th className="py-2.5 pl-6 font-normal">계좌</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {paid.map((s) => (
+                    <tr key={s.id} className="border-b border-rule align-top">
+                      <td className="py-3">{s.instructor.nickname}</td>
+                      <td className="py-3">{periodLabel(s.period)}</td>
+                      <td className="py-3 text-right">{won(s.payout)}</td>
+                      <td className="py-3 pl-6">{s.paidAt && koDateOf(s.paidAt)}</td>
+                      <td className="py-3 pl-6 text-ink-soft">{s.paidTo}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       </div>

@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import type { ReviewLecture } from "@/lib/admin";
 import { courseShortLabel, materialsLabel, won } from "@/lib/format";
 import { reviewLecture, type DecisionState } from "../actions";
+import { MaterialDownload } from "@/components/MaterialDownload";
 
 export function LectureReviewItem({ lecture: l }: { lecture: ReviewLecture }) {
   const [state, action, pending] = useActionState<DecisionState, FormData>(reviewLecture, { status: "idle" });
@@ -51,9 +52,9 @@ export function LectureReviewItem({ lecture: l }: { lecture: ReviewLecture }) {
             {l.materials.map((m) => (
               <li key={m.id} className="flex justify-between gap-3 border-t border-rule py-1.5">
                 <span>
-                  <a href={`/api/materials/${m.id}`} className="underline underline-offset-4">
+                  <MaterialDownload id={m.id} className="underline underline-offset-4">
                     {m.title}
-                  </a>
+                  </MaterialDownload>
                   {m.preview && <span className="ml-1.5 text-ink-faint">맛보기</span>}
                 </span>
                 <span className="shrink-0 text-ink-soft">{m.pages ? `${m.pages}쪽` : "PDF"}</span>

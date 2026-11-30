@@ -2,8 +2,10 @@
 // 원본은 비공개라 수강생이 직접 받을 수 없다. 사본은 몇 분 뒤 지우고, 누가 언제 받았는지는 material_downloads에 남는다.
 //
 // 받을 수 있는 사람: 수강생, 강의 주인, 운영자. 맛보기 자료는 판매 중인 강의면 로그인한 누구나.
+//
+// ?format=json이면 주소·파일 이름을 JSON으로 준다. 화면(MaterialDownload)이 그 주소에서 직접 받아 한글 파일 이름으로 저장한다.
+// (Storage의 download 이름은 한글이 퍼센트 인코딩된 채로 저장돼서)
 
-import { redirect } from "next/navigation";
 import { getCurrentUser, onboardingPath } from "@/lib/auth";
 import {
   COPY_BUCKET,
@@ -20,8 +22,24 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Service = NonNullable<ReturnType<typeof createServiceSupabase>>;
 
-function message(text: string, status: number) {
-  return new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+type Reply = {
+  fail: (text: string, status: number) => Response;
+  go: (location: string, status?: number) => Response;
+  done: (url: string, filename: string) => Response;
+};
+
+function reply(json: boolean, origin: string): Reply {
+  return json
+    ? {
+        fail: (text, status) => Response.json({ message: text }, { status }),
+        go: (location) => Response.json({ redirect: location }, { status: 401 }),
+        done: (url, filename) => Response.json({ url, filename }),
+      }
+    : {
+        fail: (text, status) => new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8" } }),
+        go: (location, status = 307) => Response.redirect(new URL(location, origin), status),
+        done: (url) => Response.redirect(url, 303),
+      };
 }
 
 /** 오래된 사본을 지운다. 실패해도 받기는 계속한다 */
@@ -43,14 +61,17 @@ async function cleanupCopies(sb: Service) {
   await sb.from("material_downloads").update({ copy_path: null }).in("id", rows.map((r) => r.id));
 }
 
-export async function GET(_req: Request, ctx: RouteContext<"/api/materials/[materialId]">) {
+export async function GET(req: Request, ctx: RouteContext<"/api/materials/[materialId]">) {
   const { materialId } = await ctx.params;
+  const url = new URL(req.url);
+  const r = reply(url.searchParams.get("format") === "json", url.origin);
+  const message = r.fail;
   if (!UUID.test(materialId)) return message("없는 자료예요.", 404);
 
   const here = `/api/materials/${materialId}`;
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent(here)}`);
-  if (!user.onboarded || !user.studentId) redirect(onboardingPath(here));
+  if (!user) return r.go(`/login?next=${encodeURIComponent(here)}`);
+  if (!user.onboarded || !user.studentId) return r.go(onboardingPath(here));
 
   const sb = createServiceSupabase();
   if (!sb) return message("지금은 자료를 받을 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 503);
@@ -119,5 +140,5 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/materials/[mate
     console.error("[materials] sign", signed.error.message);
     return message("자료를 준비하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", 500);
   }
-  return Response.redirect(signed.data.signedUrl, 303);
+  return r.done(signed.data.signedUrl, downloadName(material.title));
 }

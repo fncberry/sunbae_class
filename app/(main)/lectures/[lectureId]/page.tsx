@@ -7,6 +7,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { getLecture, listReviews } from "@/lib/data";
 import { courseLabel, instructorMeta, koDate, materialsLabel, won } from "@/lib/format";
 import { PurchaseFallback, PurchaseSlot, ReviewSlot } from "./ViewerSlots";
+import { MaterialDownload } from "@/components/MaterialDownload";
 
 // Netlify(OpenNext)에서는 빌드 때 generateStaticParams로 만들지 않은 주소가 500이 된다(새로 판매를 시작한 강의, 없는 주소 모두).
 // 그래서 미리 만들지 않고, 주소(params)는 <Suspense> 안에서 읽는다. 데이터는 "use cache"(catalog)로 캐시돼 있다.
@@ -94,13 +95,13 @@ async function LectureContent({ params }: { params: PageProps<"/lectures/[lectur
                       <span>
                         {m.title}
                         {m.preview && (
-                          <a
-                            href={`/api/materials/${m.id}`}
+                          <MaterialDownload
+                            id={m.id}
                             className="ml-3 inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4"
                           >
                             <FileDown size={14} aria-hidden />
                             맛보기 받기
-                          </a>
+                          </MaterialDownload>
                         )}
                       </span>
                       <span className="shrink-0 text-sm text-ink-soft">{m.pages ? `${m.pages}쪽` : "PDF"}</span>
