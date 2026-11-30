@@ -32,7 +32,7 @@ async function AdminPayments() {
 
   return (
     <DashboardShell area="운영자" nav={adminNav("payments", counts)}>
-      <div className="max-w-5xl px-8 py-12">
+      <div className="max-w-5xl px-6 py-8 md:px-8 md:py-12">
         <h1 className="font-serif text-3xl font-bold">결제</h1>
 
         <section className="mt-10">

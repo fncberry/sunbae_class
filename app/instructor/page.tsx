@@ -80,7 +80,7 @@ async function InstructorCenter() {
           : []),
       ]}
     >
-      <div className="max-w-5xl px-8 py-12">
+      <div className="max-w-5xl px-6 py-8 md:px-8 md:py-12">
         <h1 className="font-serif text-3xl font-bold">{instructor ? `${publicName}님의 강사 센터` : "강사 지원"}</h1>
         <p className="mt-2 max-w-[62ch] leading-relaxed text-ink-soft">
           {instructor
@@ -145,48 +145,50 @@ async function InstructorCenter() {
               </Link>
             </p>
           ) : (
-            <table className="mt-4 w-full text-[15px]">
-              <thead className="text-left text-sm text-ink-soft">
-                <tr className="border-b border-ink">
-                  <th className="py-2.5 font-normal">강의</th>
-                  <th className="py-2.5 text-right font-normal">가격</th>
-                  <th className="py-2.5 text-right font-normal">판매</th>
-                  <th className="py-2.5 pl-8 font-normal">상태</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lectures.map((l) => {
-                  const course = courseById.get(l.courseId);
-                  const editable = l.status === "draft" || l.status === "reviewing" || l.status === "rejected";
-                  return (
-                    <tr key={l.id} className="border-b border-rule align-top">
-                      <td className="py-4 pr-4">
-                        <Link
-                          href={l.status === "on_sale" ? `/lectures/${l.id}` : `/instructor/lectures/${l.id}`}
-                          className="font-medium underline-offset-4 hover:underline"
-                        >
-                          {l.title}
-                        </Link>
-                        {course && <span className="mt-0.5 block text-sm text-ink-soft">{courseShortLabel(course)}</span>}
-                      </td>
-                      <td className="py-4 text-right">{won(l.price)}</td>
-                      <td className="py-4 text-right">{l.status === "on_sale" ? `${l.sales}건` : "-"}</td>
-                      <td className="py-4 pl-8">
-                        <span className={l.status === "rejected" ? "font-semibold" : ""}>{LECTURE_STATUS_TEXT[l.status]}</span>
-                        {l.status === "rejected" && l.rejectReason && (
-                          <span className="mt-0.5 block max-w-[28ch] text-sm text-ink-soft">{l.rejectReason}</span>
-                        )}
-                        {editable && (
-                          <Link href={`/instructor/lectures/${l.id}`} className="mt-0.5 block text-sm text-ink-soft underline underline-offset-4 hover:text-ink">
-                            {l.status === "rejected" ? "고쳐서 다시 요청" : "고치기"}
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-[15px] min-w-[34rem]">
+                <thead className="text-left text-sm text-ink-soft">
+                  <tr className="border-b border-ink">
+                    <th className="py-2.5 font-normal">강의</th>
+                    <th className="py-2.5 text-right font-normal">가격</th>
+                    <th className="py-2.5 text-right font-normal">판매</th>
+                    <th className="py-2.5 pl-8 font-normal">상태</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lectures.map((l) => {
+                    const course = courseById.get(l.courseId);
+                    const editable = l.status === "draft" || l.status === "reviewing" || l.status === "rejected";
+                    return (
+                      <tr key={l.id} className="border-b border-rule align-top">
+                        <td className="py-4 pr-4">
+                          <Link
+                            href={l.status === "on_sale" ? `/lectures/${l.id}` : `/instructor/lectures/${l.id}`}
+                            className="font-medium underline-offset-4 hover:underline"
+                          >
+                            {l.title}
                           </Link>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          {course && <span className="mt-0.5 block text-sm text-ink-soft">{courseShortLabel(course)}</span>}
+                        </td>
+                        <td className="py-4 text-right">{won(l.price)}</td>
+                        <td className="py-4 text-right">{l.status === "on_sale" ? `${l.sales}건` : "-"}</td>
+                        <td className="py-4 pl-8">
+                          <span className={l.status === "rejected" ? "font-semibold" : ""}>{LECTURE_STATUS_TEXT[l.status]}</span>
+                          {l.status === "rejected" && l.rejectReason && (
+                            <span className="mt-0.5 block max-w-[28ch] text-sm text-ink-soft">{l.rejectReason}</span>
+                          )}
+                          {editable && (
+                            <Link href={`/instructor/lectures/${l.id}`} className="mt-0.5 block text-sm text-ink-soft underline underline-offset-4 hover:text-ink">
+                              {l.status === "rejected" ? "고쳐서 다시 요청" : "고치기"}
+                            </Link>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
 
@@ -260,28 +262,30 @@ function SettlementSection({ money }: { money: MySettlements }) {
       {settlements.length === 0 ? (
         <p className="mt-3 text-ink-soft">아직 정산 내역이 없어요.</p>
       ) : (
-        <table className="mt-4 w-full text-[15px]">
-          <thead className="text-left text-sm text-ink-soft">
-            <tr className="border-b border-ink">
-              <th className="py-2.5 font-normal">정산 달</th>
-              <th className="py-2.5 text-right font-normal">결제</th>
-              <th className="py-2.5 text-right font-normal">판매 금액</th>
-              <th className="py-2.5 text-right font-normal">받을 금액</th>
-              <th className="py-2.5 pl-8 font-normal">상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            {settlements.map((s) => (
-              <tr key={s.id} className="border-b border-rule">
-                <td className="py-3">{periodLabel(s.period)}</td>
-                <td className="py-3 text-right">{s.orderCount}건</td>
-                <td className="py-3 text-right">{won(s.gross)}</td>
-                <td className="py-3 text-right font-semibold">{won(s.payout)}</td>
-                <td className="py-3 pl-8">{s.paidAt ? `${koDateOf(s.paidAt)} 보냄` : "보낼 예정"}</td>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-[15px] min-w-[34rem]">
+            <thead className="text-left text-sm text-ink-soft">
+              <tr className="border-b border-ink">
+                <th className="py-2.5 font-normal">정산 달</th>
+                <th className="py-2.5 text-right font-normal">결제</th>
+                <th className="py-2.5 text-right font-normal">판매 금액</th>
+                <th className="py-2.5 text-right font-normal">받을 금액</th>
+                <th className="py-2.5 pl-8 font-normal">상태</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {settlements.map((s) => (
+                <tr key={s.id} className="border-b border-rule">
+                  <td className="py-3">{periodLabel(s.period)}</td>
+                  <td className="py-3 text-right">{s.orderCount}건</td>
+                  <td className="py-3 text-right">{won(s.gross)}</td>
+                  <td className="py-3 text-right font-semibold">{won(s.payout)}</td>
+                  <td className="py-3 pl-8">{s.paidAt ? `${koDateOf(s.paidAt)} 보냄` : "보낼 예정"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

@@ -58,7 +58,7 @@ async function LectureEditor({ params, searchParams }: PageProps<"/instructor/le
         { label: "내 강의", href: "/instructor#lectures", active: true },
       ]}
     >
-      <div className="max-w-5xl px-8 py-12">
+      <div className="max-w-5xl px-6 py-8 md:px-8 md:py-12">
         <Link href="/instructor#lectures" className="text-sm text-ink-soft underline-offset-4 hover:underline">
           내 강의로 돌아가기
         </Link>

@@ -25,7 +25,7 @@ async function AdminContent() {
 
   return (
     <DashboardShell area="운영자" nav={adminNav("verify", counts)}>
-      <div className="max-w-6xl px-8 py-12">
+      <div className="max-w-6xl px-6 py-8 md:px-8 md:py-12">
         <h1 className="font-serif text-3xl font-bold">성적 인증</h1>
         <p className="mt-2 max-w-[62ch] leading-relaxed text-ink-soft">
           캡처의 이름·학번이 신청자와 같은지, 과목·교수님·학기·성적이 신청 내용과 같은지만 확인하세요. 승인하거나 반려하면 캡처는 바로 지워져요.
