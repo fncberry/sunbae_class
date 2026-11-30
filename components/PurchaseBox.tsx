@@ -2,21 +2,22 @@
 
 import { useActionState, useState } from "react";
 import { startCheckout, type CheckoutState } from "@/app/(main)/checkout/actions";
-import { koDate, won } from "@/lib/format";
+import { won } from "@/lib/format";
 
 type Props = {
   lectureId: string;
   price: number;
-  studyGroup?: { price: number; capacity: number; remaining: number };
-  examDate: string;
-  examLabel: string;
+  /** 자료 + 오프라인 (구매 방식 값 study) */
+  offline?: { price: number; capacity: number; remaining: number };
+  materialCount: number;
 };
 
-export function PurchaseBox({ lectureId, price, studyGroup, examDate, examLabel }: Props) {
+export function PurchaseBox({ lectureId, price, offline, materialCount }: Props) {
   const [option, setOption] = useState<"video" | "study">("video");
   const [state, action, pending] = useActionState<CheckoutState, FormData>(startCheckout, { status: "idle" });
-  const studyFull = studyGroup !== undefined && studyGroup.remaining <= 0;
-  const selectedPrice = option === "study" && studyGroup ? studyGroup.price : price;
+  const offlineFull = offline !== undefined && offline.remaining <= 0;
+  const selectedPrice = option === "study" && offline ? offline.price : price;
+  const materialDesc = materialCount > 0 ? `PDF 자료 ${materialCount}개` : "PDF 자료";
 
   return (
     <form action={action} className="rounded-ui border border-ink p-6">
@@ -28,27 +29,34 @@ export function PurchaseBox({ lectureId, price, studyGroup, examDate, examLabel 
             value="video"
             checked={option === "video"}
             onSelect={() => setOption("video")}
-            title="영상 강의"
-            desc="전체 강의와 정리 자료 PDF"
+            title="자료"
+            desc={`${materialDesc}를 바로 받아요`}
             price={price}
           />
-          {studyGroup && (
+          {offline && (
             <Option
               value="study"
               checked={option === "study"}
-              disabled={studyFull}
+              disabled={offlineFull}
               onSelect={() => setOption("study")}
-              title="스터디반"
+              title="자료 + 오프라인"
               desc={
-                studyFull
-                  ? `영상 강의에 2주 동안 단톡방 질문 답변, 라이브 2회 추가. ${studyGroup.capacity}명 정원이 찼어요`
-                  : `영상 강의에 2주 동안 단톡방 질문 답변, 라이브 2회 추가. ${studyGroup.capacity}명 중 ${studyGroup.remaining}자리 남음`
+                offlineFull
+                  ? `자료에 선배와 만나는 오프라인 수업 추가. ${offline.capacity}명 정원이 찼어요`
+                  : `자료에 선배와 만나는 오프라인 수업 추가. 일정은 오픈채팅방에서 정해요. ${offline.capacity}명 중 ${offline.remaining}자리 남음`
               }
-              price={studyGroup.price}
+              price={offline.price}
             />
           )}
         </div>
       </fieldset>
+
+      <label className="mt-5 flex items-start gap-2.5 border-t border-rule pt-5 text-sm leading-relaxed">
+        <input type="checkbox" name="agreeNoRefund" required className="mt-1 size-4 shrink-0 accent-ink" />
+        <span>
+          <span className="font-semibold">결제 후에는 환불되지 않아요.</span> 맛보기 자료로 먼저 확인했고, 이에 동의해요.
+        </span>
+      </label>
 
       {state.status === "error" && (
         <p key={state.at} role="alert" className="mt-4 text-sm leading-relaxed text-pen">
@@ -59,16 +67,16 @@ export function PurchaseBox({ lectureId, price, studyGroup, examDate, examLabel 
       <button
         type="submit"
         disabled={pending}
-        className="mt-6 w-full rounded-ui bg-pen py-3.5 font-semibold text-paper hover:bg-pen-dark disabled:opacity-60"
+        className="mt-5 w-full rounded-ui bg-pen py-3.5 font-semibold text-paper hover:bg-pen-dark disabled:opacity-60"
       >
         {pending ? "주문 만드는 중…" : `${won(selectedPrice)} 결제하기`}
       </button>
       <p className="mt-2 text-center text-xs text-ink-faint">그로블 결제 페이지로 이동해요</p>
 
       <ul className="mt-6 space-y-2.5 border-t border-rule pt-5 text-sm leading-relaxed text-ink-soft">
-        <li>{koDate(examDate)} {examLabel} 당일까지, 30% 미만으로 들었다면 전액 환불돼요.</li>
-        <li>결제하면 바로 볼 수 있어요.</li>
-        <li>영상에 내 학번이 흐리게 표시돼요.</li>
+        <li>결제하면 강의실에서 바로 받을 수 있어요.</li>
+        <li>받는 자료마다 내 학번이 찍혀요. 다른 사람과 나누면 안 돼요.</li>
+        <li>자료가 열리지 않거나 오프라인 수업이 열리지 않으면 전액 환불해요.</li>
       </ul>
     </form>
   );

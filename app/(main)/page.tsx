@@ -49,21 +49,21 @@ export default async function HomePage() {
             </dd>
           </div>
           <div>
-            <dt className="font-semibold">0강은 결제 전에 볼 수 있어요</dt>
+            <dt className="font-semibold">맛보기 자료를 먼저 받아 볼 수 있어요</dt>
             <dd className="mt-1.5 leading-relaxed text-ink-soft">
-              설명 방식이 나랑 맞는지 먼저 보고 결정하세요.
+              정리 방식이 나랑 맞는지 먼저 보고 결정하세요. 결제 후에는 환불되지 않아요.
             </dd>
           </div>
           <div>
-            <dt className="font-semibold">시험 날까지 환불돼요</dt>
+            <dt className="font-semibold">오프라인 수업도 열려요</dt>
             <dd className="mt-1.5 leading-relaxed text-ink-soft">
-              전체의 30% 미만으로 들었다면 기말고사나 시험 당일까지 전액 돌려드려요.
+              자료 + 오프라인으로 사면 선배와 직접 만나요. 일정은 오픈채팅방에서 함께 정해요.
             </dd>
           </div>
           <div>
-            <dt className="font-semibold">강의 영상은 내려받을 수 없어요</dt>
+            <dt className="font-semibold">자료에는 내 학번이 찍혀요</dt>
             <dd className="mt-1.5 leading-relaxed text-ink-soft">
-              스트리밍으로만 볼 수 있고, 화면에 구매자 학번이 흐리게 표시돼요.
+              PDF를 받을 때마다 구매자 학번이 들어가요. 다른 사람과 나누면 안 돼요.
             </dd>
           </div>
         </dl>

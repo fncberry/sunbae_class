@@ -34,7 +34,7 @@ await db.exec(`
   create table storage.objects (
     id uuid primary key default gen_random_uuid(),
     bucket_id text references storage.buckets (id),
-    name text not null, owner uuid, created_at timestamptz default now(),
+    name text not null, owner uuid, metadata jsonb, created_at timestamptz default now(),
     unique (bucket_id, name)
   );
   alter table storage.objects enable row level security;
@@ -548,6 +548,63 @@ console.log("\n[정산]");
   check("계좌가 없으면 지급 표시 불가", s2.payout_amount === 7200 && !!(await rejects("authenticated", A1, "update settlements set paid_at=now() where id=$1", [s2.id])));
   check("지급 전 정산은 운영자가 취소, 결제는 다시 정산 대기로", (await as("authenticated", A1, "delete from settlements where id=$1 returning id", [s2.id])).rows.length === 1 && (await settlementOf(o5.id)) === null);
   check("강사는 정산을 취소할 수 없음", (await as("authenticated", T1, "delete from settlements where id=$1 returning id", [s1.id])).rows.length === 0);
+}
+
+console.log("\n[강의 자료]");
+{
+  const M1 = "aaaaaaaa-0000-4000-8000-000000000001";
+  const M2 = "aaaaaaaa-0000-4000-8000-000000000002";
+  await as("postgres", null, "insert into lectures (id, course_id, instructor_id, title, price, status) values ('t1-draft','cose214','t1','알고리즘 자료',5900,'draft')");
+  const upload = (uid, name) =>
+    as("authenticated", uid, `insert into storage.objects (bucket_id, name, owner, metadata) values ('lecture-materials', $1, $2, '{"size": 1234}') returning id`, [name, uid]);
+  const fails = (p) => p.then(() => false, () => true);
+
+  check("판매 전 내 강의 폴더에 PDF 올리기", (await upload(T1, `t1-draft/${M1}.pdf`)).rows.length === 1);
+  check("PDF가 아니면 못 올림", await fails(upload(T1, "t1-draft/x.png")));
+  check("남의 강의 폴더에는 못 올림", await fails(upload(S2, "t1-draft/y.pdf")));
+  check("판매 중인 강의 폴더에는 못 올림", await fails(upload(T1, "t1-past/z.pdf")));
+
+  check("파일 없이 자료 등록 불가", !!(await rejects("authenticated", T1, "insert into lecture_materials (id, lecture_id, title) values ($1,'t1-draft','없는 파일')", [M2])));
+  await as("authenticated", T1, "insert into lecture_materials (id, lecture_id, title, is_preview) values ($1,'t1-draft','  1장 정리  ', true)", [M1]);
+  const m = await one("postgres", null, "select title, file_path, file_size, page_count from lecture_materials where id=$1", [M1]);
+  check("자료 등록: 경로·크기는 서버가 채움", m.title === "1장 정리" && m.file_path === `t1-draft/${M1}.pdf` && m.file_size === 1234 && m.page_count === null, JSON.stringify(m));
+  check("쪽수는 클라이언트가 못 채움", !!(await rejects("authenticated", T1, "update lecture_materials set page_count=3 where id=$1", [M1])));
+  check("남의 강의에 자료 등록 불가", !!(await rejects("authenticated", S2, "insert into lecture_materials (id, lecture_id, title) values (gen_random_uuid(),'t1-draft','x')")));
+  check("판매 전 자료는 익명에게 안 보임", (await one("anon", null, "select count(*)::int n from lecture_materials where lecture_id='t1-draft'")).n === 0);
+  await as("postgres", null, "update lectures set status='on_sale' where id='t1-draft'");
+  check("판매 중이면 익명도 자료 목록을 봄", (await one("anon", null, "select count(*)::int n from lecture_materials where lecture_id='t1-draft'")).n === 1);
+  check("파일 경로는 숨김", !!(await rejects("anon", null, "select file_path from lecture_materials")) && !!(await rejects("authenticated", S1, "select file_path from lecture_materials")));
+  check("판매 중에는 강사가 자료를 못 지움", (await as("authenticated", T1, "delete from lecture_materials where id=$1 returning id", [M1])).rows.length === 0);
+  check("판매 중에는 강사가 원본을 못 지움", (await as("authenticated", T1, "delete from storage.objects where name=$1 returning id", [`t1-draft/${M1}.pdf`])).rows.length === 0);
+  check("학생은 원본 파일을 못 봄", (await one("authenticated", S1, "select count(*)::int n from storage.objects where bucket_id='lecture-materials'")).n === 0);
+  check(
+    "강의 주인·운영자는 원본을 봄",
+    (await one("authenticated", T1, "select count(*)::int n from storage.objects where bucket_id='lecture-materials'")).n === 1 &&
+      (await one("authenticated", A1, "select count(*)::int n from storage.objects where bucket_id='lecture-materials'")).n === 1,
+  );
+
+  console.log("\n[자료 받은 기록]");
+  check("학생은 받은 기록을 직접 못 넣음", !!(await rejects("authenticated", S1, "insert into material_downloads (material_id, user_id) values ($1,$2)", [M1, S1])));
+  await as("service_role", null, "insert into material_downloads (material_id, user_id, copy_path) values ($1,$2,'s1/copy.pdf')", [M1, S1]);
+  check("본인 받은 기록은 봄", (await one("authenticated", S1, "select count(*)::int n from material_downloads")).n === 1);
+  check("남의 받은 기록은 안 보임", (await one("authenticated", S2, "select count(*)::int n from material_downloads")).n === 0);
+  check("사본 경로는 숨김", !!(await rejects("authenticated", S1, "select copy_path from material_downloads")));
+  check("운영자는 받은 기록을 봄", (await one("authenticated", A1, "select count(*)::int n from material_downloads")).n === 1);
+
+  console.log("\n[오프라인 오픈채팅]");
+  const chat = "https://open.kakao.com/o/gAbC123";
+  await as("postgres", null, "update lectures set study_group_price=19900, study_group_capacity=10 where id='t1-algo'");
+  await as("service_role", null, "insert into enrollments (user_id, lecture_id, option) values ($1,'t1-algo','study'), ($2,'t1-algo','video')", [S1, S2]);
+  check("강의 주인은 판매 중에도 링크 등록", (await as("authenticated", T1, "insert into lecture_offline_chats (lecture_id, url) values ('t1-algo',$1) returning lecture_id", [chat])).rows.length === 1);
+  check("오픈채팅 주소가 아니면 거부", !!(await rejects("authenticated", T1, "update lecture_offline_chats set url='https://evil.example/o/x' where lecture_id='t1-algo'")));
+  check("다른 사람은 링크 등록 불가", !!(await rejects("authenticated", S2, "insert into lecture_offline_chats (lecture_id, url) values ('t1-draft',$1)", [chat])));
+  check("자료+오프라인 수강생은 링크를 봄", (await one("authenticated", S1, "select url from lecture_offline_chats where lecture_id='t1-algo'"))?.url === chat);
+  check("자료만 산 수강생은 링크가 안 보임", (await one("authenticated", S2, "select count(*)::int n from lecture_offline_chats")).n === 0);
+  check("익명은 링크를 못 봄", !!(await rejects("anon", null, "select * from lecture_offline_chats")));
+  check("강의 주인은 링크를 바꿈", (await as("authenticated", T1, "update lecture_offline_chats set url='https://open.kakao.com/o/new1' where lecture_id='t1-algo' returning url")).rows.length === 1);
+  check("수강생은 링크를 못 바꿈", (await as("authenticated", S1, "update lecture_offline_chats set url=$1 where lecture_id='t1-algo' returning url", [chat])).rows.length === 0);
+  await as("service_role", null, "update enrollments set revoked_at=now() where user_id=$1 and lecture_id='t1-algo'", [S1]);
+  check("환불되면 링크가 안 보임", (await one("authenticated", S1, "select count(*)::int n from lecture_offline_chats")).n === 0);
 }
 
 console.log("\n[헬퍼 함수]");

@@ -22,8 +22,8 @@ export function CheckoutLinkForm({ lecture: l }: { lecture: LinkLecture }) {
 
       <form action={action} className="mt-3 grid max-w-3xl gap-3">
         <input type="hidden" name="lectureId" value={l.id} />
-        <LinkField name="video" label={`영상 강의 ${won(l.price)}`} value={l.links.video} />
-        {l.studyPrice !== null && <LinkField name="study" label={`스터디반 ${won(l.studyPrice)}`} value={l.links.study} />}
+        <LinkField name="video" label={`자료 ${won(l.price)}`} value={l.links.video} />
+        {l.studyPrice !== null && <LinkField name="study" label={`자료 + 오프라인 ${won(l.studyPrice)}`} value={l.links.study} />}
         <div className="flex items-center gap-3 text-sm">
           <button
             type="submit"

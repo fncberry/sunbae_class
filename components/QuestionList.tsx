@@ -1,4 +1,4 @@
-import { deleteQuestion } from "@/app/(main)/watch/[lectureId]/question-actions";
+import { deleteQuestion } from "@/app/(main)/class/[lectureId]/question-actions";
 import { koDateOf } from "@/lib/format";
 import type { LectureQuestion } from "@/lib/questions";
 import { AnswerForm } from "./AnswerForm";
@@ -6,11 +6,9 @@ import { AnswerForm } from "./AnswerForm";
 /** 강의 질문 목록. canAnswer면 각 질문 아래에 답변 칸을 보여준다(강의 주인·운영자) */
 export function QuestionList({
   questions,
-  chapterTitles,
   canAnswer,
 }: {
   questions: LectureQuestion[];
-  chapterTitles: Map<string, string>;
   canAnswer: boolean;
 }) {
   if (questions.length === 0) {
@@ -22,7 +20,6 @@ export function QuestionList({
       {questions.map((q) => (
         <li key={q.id} className="border-b border-rule py-5">
           <p className="text-sm text-ink-faint">
-            {q.chapterId && chapterTitles.get(q.chapterId) ? `${chapterTitles.get(q.chapterId)} · ` : ""}
             {q.authorLabel} · {koDateOf(q.createdAt)}
             {q.mine && <span className="ml-1.5 text-ink-soft">내 질문</span>}
           </p>

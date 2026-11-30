@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getLecture } from "@/lib/data";
-import { OPTION_LABEL, koDate, koDateOf, won } from "@/lib/format";
+import { OPTION_LABEL, koDateOf, won } from "@/lib/format";
 import { getCheckoutLink, grobleCheckoutUrl } from "@/lib/groble";
 import { getMyOrder } from "@/lib/learning";
 
@@ -64,7 +64,7 @@ async function CheckoutContent({ params }: { params: PageProps<"/checkout/[order
             >
               그로블에서 {won(order.amount)} 결제하기
             </a>
-            <p className="mt-3 text-center text-sm text-ink-soft">결제가 끝나면 내 강의에서 바로 볼 수 있어요.</p>
+            <p className="mt-3 text-center text-sm text-ink-soft">결제가 끝나면 강의실에서 바로 받을 수 있어요.</p>
           </>
         ) : (
           <p role="status" className="mt-8 rounded-ui bg-wash px-4 py-3 text-sm">
@@ -74,16 +74,16 @@ async function CheckoutContent({ params }: { params: PageProps<"/checkout/[order
 
       {order.status === "paid" && (
         <Link
-          href={`/watch/${order.lectureId}`}
+          href={`/class/${order.lectureId}`}
           className="mt-8 block w-full rounded-ui bg-ink py-3.5 text-center font-semibold text-paper hover:bg-ink/85"
         >
-          강의 보러 가기
+          강의실 가기
         </Link>
       )}
 
       {lecture && order.status !== "refunded" && order.status !== "cancelled" && (
         <p className="mt-6 text-sm leading-relaxed text-ink-soft">
-          {koDate(lecture.course.examDate)} {lecture.course.examLabel} 당일까지, 30% 미만으로 들었다면 전액 환불돼요.
+          결제 후에는 환불되지 않아요. 자료가 열리지 않거나 오프라인 수업이 열리지 않으면 전액 환불해요.
         </p>
       )}
 

@@ -201,7 +201,7 @@ async function InstructorCenter() {
                   <li key={q.id} className="border-b border-rule py-5">
                     <p className="text-sm text-ink-soft">
                       <Link
-                        href={`/watch/${q.lectureId}${q.chapterPosition !== null ? `?c=${q.chapterPosition}` : ""}#questions`}
+                        href={`/class/${q.lectureId}#questions`}
                         className="underline-offset-4 hover:underline"
                       >
                         {q.lectureTitle}
@@ -230,7 +230,7 @@ function SettlementSection({ money }: { money: MySettlements }) {
     <section id="settlement" className="mt-16 scroll-mt-8">
       <h2 className="font-serif text-xl font-bold">정산</h2>
       <p className="mt-2 text-ink-soft">
-        팔린 금액의 {INSTRUCTOR_SHARE_PERCENT}%를 받아요. 시험이 끝나 환불 기간이 지난 결제를 모아 매달 한 번 보내 드려요.
+        팔린 금액의 {INSTRUCTOR_SHARE_PERCENT}%를 받아요. 시험일이 지난 결제를 모아 매달 한 번 보내 드려요.
       </p>
 
       {unsettled && (

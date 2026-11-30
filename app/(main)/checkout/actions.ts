@@ -17,6 +17,9 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   const lectureId = String(formData.get("lectureId") ?? "");
   const option = formData.get("option") === "study" ? "study" : "video";
   const back = `/lectures/${encodeURIComponent(lectureId)}`;
+  if (formData.get("agreeNoRefund") !== "on") {
+    return { status: "error", message: "결제 후 환불되지 않는다는 데 동의해야 결제할 수 있어요.", at: Date.now() };
+  }
 
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(back)}`);

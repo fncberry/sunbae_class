@@ -34,25 +34,21 @@ async function MyContent() {
       ) : (
         <ul className="mt-8 grid gap-4 md:grid-cols-2">
           {enrollments.map((e) => {
-            const ratio = e.chapterCount ? e.completedCount / e.chapterCount : 0;
             return (
               <li key={e.lectureId} className="rounded-ui border border-rule p-5">
                 <p className="text-sm text-ink-soft">{courseLabel(e.course)}</p>
-                <Link href={`/watch/${e.lectureId}`} className="mt-1 block font-serif text-lg font-bold underline-offset-4 hover:underline">
+                <Link href={`/class/${e.lectureId}`} className="mt-1 block font-serif text-lg font-bold underline-offset-4 hover:underline">
                   {e.title}
                 </Link>
                 <p className="mt-3 text-sm">
-                  {e.chapterCount}강 중 {e.completedCount}강 다 봤어요
+                  자료 {e.materialCount}개
                   <span className="text-ink-faint"> · {OPTION_LABEL[e.option]}</span>
                 </p>
-                <div className="mt-2 h-[3px] bg-rule">
-                  <div className="h-full bg-ink" style={{ width: `${ratio * 100}%` }} />
-                </div>
                 <Link
-                  href={`/watch/${e.lectureId}`}
+                  href={`/class/${e.lectureId}`}
                   className="mt-4 inline-block rounded-ui bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink/85"
                 >
-                  이어서 보기
+                  강의실 가기
                 </Link>
               </li>
             );

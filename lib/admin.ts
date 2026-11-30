@@ -5,7 +5,7 @@ import { createServerSupabase } from "./supabase/server";
 import type { Tables } from "./database.types";
 import type { Course } from "./types";
 import { toCourse } from "./data";
-import { toMyLecture, type MyLecture } from "./instructor-center";
+import { MY_LECTURE_SELECT, toMyLecture, type MyLecture } from "./instructor-center";
 import { instructorShare, kstToday } from "./format";
 import { SETTLEMENT_SELECT, toAccount, toSettlement, type PayoutAccount, type Settlement } from "./settlements";
 
@@ -39,7 +39,7 @@ export type PendingVerification = {
 /** 결정은 났는데 캡처를 아직 못 지운 신청 (다시 지우기 대상) */
 export type LeftoverProof = { id: string; path: string; status: string; reviewedAt: string | null };
 
-export type ReviewLecture = MyLecture & { course: Course; instructor: Applicant };
+export type ReviewLecture = MyLecture & { course: Course; instructor: Applicant; offlineChatUrl: string | null };
 
 type ProfileBits = Pick<Tables<"profiles">, "name" | "student_id" | "nickname" | "major">;
 type InstructorBits = Pick<Tables<"instructors">, "id" | "name" | "major"> & { profile: ProfileBits | null };
@@ -111,11 +111,11 @@ export async function listReviewingLectures(): Promise<ReviewLecture[]> {
   const sb = await createServerSupabase();
   const { data, error } = await sb
     .from("lectures")
-    .select(`*, chapters(*), course:courses!inner(*), instructor:instructors!inner(${INSTRUCTOR_SELECT})`)
+    .select(`${MY_LECTURE_SELECT}, chat:lecture_offline_chats(url), course:courses!inner(*), instructor:instructors!inner(${INSTRUCTOR_SELECT})`)
     .eq("status", "reviewing")
     .order("updated_at")
     .overrideTypes<
-      (Tables<"lectures"> & { chapters: Tables<"chapters">[]; course: Tables<"courses">; instructor: InstructorBits })[],
+      (Parameters<typeof toMyLecture>[0] & { chat: { url: string } | null; course: Tables<"courses">; instructor: InstructorBits })[],
       { merge: false }
     >();
   if (error) fail("검수 대기 강의", error);
@@ -123,6 +123,7 @@ export async function listReviewingLectures(): Promise<ReviewLecture[]> {
     ...toMyLecture(row),
     course: toCourse(row.course),
     instructor: toApplicant(row.instructor),
+    offlineChatUrl: row.chat?.url ?? null,
   }));
 }
 
@@ -159,8 +160,8 @@ export type PaymentIssue = {
     title: string;
     examDate: string;
     examLabel: string;
-    chapterCount: number;
-    completedCount: number;
+    /** 구매자가 이 강의 자료를 받은 횟수 (환불 판단용) */
+    downloadCount: number;
     buyer: { name: string | null; studentId: string | null; nickname: string | null };
   } | null;
 };
@@ -168,7 +169,7 @@ export type PaymentIssue = {
 type IssueRow = Pick<Tables<"payment_events">, "id" | "type" | "note" | "received_at" | "merchant_uid"> & {
   order:
     | (Pick<Tables<"orders">, "id" | "amount" | "option" | "status" | "paid_at" | "lecture_id" | "user_id"> & {
-        lecture: { title: string; chapters: { id: string }[]; course: Pick<Tables<"courses">, "exam_date" | "exam_label"> };
+        lecture: { title: string; materials: { id: string }[]; course: Pick<Tables<"courses">, "exam_date" | "exam_label"> };
         buyer: Pick<Tables<"profiles">, "name" | "student_id" | "nickname"> | null;
       })
     | null;
@@ -181,7 +182,7 @@ export async function listPaymentIssues(): Promise<PaymentIssue[]> {
     .select(
       `id, type, note, received_at, merchant_uid,
        order:orders(id, amount, option, status, paid_at, lecture_id, user_id,
-         lecture:lectures!inner(title, chapters(id), course:courses!inner(exam_date, exam_label)),
+         lecture:lectures!inner(title, materials:lecture_materials(id), course:courses!inner(exam_date, exam_label)),
          buyer:profiles(name, student_id, nickname))`,
     )
     .eq("result", "needs_review")
@@ -194,17 +195,16 @@ export async function listPaymentIssues(): Promise<PaymentIssue[]> {
   return Promise.all(
     data.map(async (e): Promise<PaymentIssue> => {
       const o = e.order;
-      let completedCount = 0;
+      let downloadCount = 0;
       if (o) {
-        const chapterIds = o.lecture.chapters.map((c) => c.id);
-        if (chapterIds.length > 0) {
+        const materialIds = o.lecture.materials.map((m) => m.id);
+        if (materialIds.length > 0) {
           const { count } = await sb
-            .from("chapter_progress")
-            .select("chapter_id", { count: "exact", head: true })
+            .from("material_downloads")
+            .select("id", { count: "exact", head: true })
             .eq("user_id", o.user_id)
-            .eq("completed", true)
-            .in("chapter_id", chapterIds);
-          completedCount = count ?? 0;
+            .in("material_id", materialIds);
+          downloadCount = count ?? 0;
         }
       }
       return {
@@ -224,8 +224,7 @@ export async function listPaymentIssues(): Promise<PaymentIssue[]> {
               title: o.lecture.title,
               examDate: o.lecture.course.exam_date,
               examLabel: o.lecture.course.exam_label,
-              chapterCount: o.lecture.chapters.length,
-              completedCount,
+              downloadCount,
               buyer: { name: o.buyer?.name ?? null, studentId: o.buyer?.student_id ?? null, nickname: o.buyer?.nickname ?? null },
             }
           : null,

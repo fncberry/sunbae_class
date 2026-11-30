@@ -7,4 +7,4 @@ export const OPERATOR = {
 } as const;
 
 /** 이용약관·개인정보처리방침 시행일 (YYYY-MM-DD). 내용을 바꾸면 새 날짜로 */
-export const POLICY_EFFECTIVE_DATE = "2026-11-28";
+export const POLICY_EFFECTIVE_DATE = "2026-11-30";

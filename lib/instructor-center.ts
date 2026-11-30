@@ -3,8 +3,8 @@
 import "server-only";
 import { createServerSupabase } from "./supabase/server";
 import type { Tables } from "./database.types";
-import type { Course } from "./types";
-import { toCourse } from "./data";
+import type { Course, Material } from "./types";
+import { toCourse, toMaterials } from "./data";
 
 export type MyVerification = {
   id: string;
@@ -20,8 +20,6 @@ export type MyVerification = {
   requested: { code: string; name: string; professor: string } | null;
 };
 
-export type MyChapter = { title: string; minutes: number };
-
 export type MyLecture = {
   id: string;
   courseId: string;
@@ -29,7 +27,9 @@ export type MyLecture = {
   summary: string;
   price: number;
   covers: string[];
-  chapters: MyChapter[];
+  materials: Material[];
+  /** 자료 + 오프라인 (DB: study_group_*) */
+  offline: { price: number; capacity: number } | null;
   status: Tables<"lectures">["status"];
   rejectReason: string | null;
   sales: number;
@@ -45,7 +45,9 @@ export type InstructorCenter = {
 };
 
 type VerificationRow = Tables<"grade_verifications"> & { course: Tables<"courses"> | null };
-type LectureRow = Tables<"lectures"> & { chapters: Tables<"chapters">[] };
+export const MY_LECTURE_SELECT = "*, materials:lecture_materials(id, position, title, page_count, is_preview, created_at)";
+
+type LectureRow = Tables<"lectures"> & { materials: Parameters<typeof toMaterials>[0] };
 
 function fail(what: string, error: { message: string }): never {
   throw new Error(`${what} 조회 실패: ${error.message}`);
@@ -59,7 +61,11 @@ export function toMyLecture(row: LectureRow): MyLecture {
     summary: row.summary,
     price: row.price,
     covers: row.covers,
-    chapters: [...row.chapters].sort((a, b) => a.position - b.position).map((c) => ({ title: c.title, minutes: c.minutes })),
+    materials: toMaterials(row.materials),
+    offline:
+      row.study_group_price !== null && row.study_group_capacity !== null
+        ? { price: row.study_group_price, capacity: row.study_group_capacity }
+        : null,
     status: row.status,
     rejectReason: row.reject_reason,
     sales: row.sales_count,
@@ -86,7 +92,7 @@ export async function getInstructorCenter(userId: string): Promise<InstructorCen
       .overrideTypes<VerificationRow[], { merge: false }>(),
     sb
       .from("lectures")
-      .select("*, chapters(*)")
+      .select(MY_LECTURE_SELECT)
       .eq("instructor_id", instructor.id)
       .order("updated_at", { ascending: false })
       .overrideTypes<LectureRow[], { merge: false }>(),
@@ -125,10 +131,18 @@ export async function getMyLecture(instructorId: string, lectureId: string): Pro
   const sb = await createServerSupabase();
   const { data, error } = await sb
     .from("lectures")
-    .select("*, chapters(*)")
+    .select(MY_LECTURE_SELECT)
     .eq("id", lectureId)
     .eq("instructor_id", instructorId)
     .overrideTypes<LectureRow[], { merge: false }>();
   if (error) fail(`강의 ${lectureId}`, error);
   return data[0] ? toMyLecture(data[0]) : null;
+}
+
+/** 오프라인 수업 오픈채팅 링크 (강의 주인·운영자만 보인다) */
+export async function getOfflineChatUrl(lectureId: string): Promise<string | null> {
+  const sb = await createServerSupabase();
+  const { data, error } = await sb.from("lecture_offline_chats").select("url").eq("lecture_id", lectureId).maybeSingle();
+  if (error) fail("오픈채팅 링크", error);
+  return data?.url ?? null;
 }

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import type { Database } from "@/lib/database.types";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { createServiceSupabase } from "@/lib/supabase/service";
+import { MATERIAL_BUCKET, countPdfPages, materialPath } from "@/lib/materials";
 import { PROOF_BUCKET, clean, normalizeCourseCode, parseProofPath } from "@/lib/verification";
 
 type SupabaseServer = Awaited<ReturnType<typeof createServerSupabase>>;
@@ -132,7 +134,7 @@ export async function submitVerification(_prev: ApplyState, formData: FormData):
 
 // ─── 강의 초안·검수 요청 ──────────────────────────────────
 
-export type LectureField = "course" | "title" | "price" | "summary" | "covers" | "chapters";
+export type LectureField = "course" | "title" | "price" | "summary" | "covers" | "offline" | "materials";
 export type LectureState =
   | { status: "idle" }
   | { status: "saved"; at: number; message: string }
@@ -140,6 +142,8 @@ export type LectureState =
 
 const PRICE_MIN = 1000;
 const PRICE_MAX = 100000;
+const OFFLINE_PRICE_MAX = 300000;
+const OFFLINE_CAPACITY_MAX = 100;
 
 function slugId(courseId: string) {
   const rand = crypto.getRandomValues(new Uint32Array(2));
@@ -147,7 +151,7 @@ function slugId(courseId: string) {
 }
 
 /**
- * 강의 초안 저장(새로 만들기·수정). intent=review면 저장한 뒤 검수를 요청한다.
+ * 강의 초안 저장(새로 만들기·수정). intent=review면 저장한 뒤 검수를 요청한다(자료와 맛보기 자료가 있어야 한다).
  * 수정하면 상태는 초안으로 돌아간다(검수 중·반려였어도). 승인된 과목인지는 RLS가 한 번 더 막는다.
  */
 export async function saveLecture(_prev: LectureState, formData: FormData): Promise<LectureState> {
@@ -175,21 +179,23 @@ export async function saveLecture(_prev: LectureState, formData: FormData): Prom
     .filter(Boolean);
   if (covers.length > 8 || covers.some((c) => c.length > 80)) return fail("다루는 내용은 8줄까지, 한 줄에 80자까지 적어 주세요.", "covers");
 
-  const titles = formData.getAll("chapterTitle").map((t) => clean(t, 80));
-  const minutes = formData.getAll("chapterMinutes").map((m) => Number(m));
-  const chapters = titles
-    .map((t, i) => ({ title: t, minutes: minutes[i] }))
-    .filter((c) => c.title || c.minutes);
-  if (chapters.length > 30) return fail("강의는 30개까지 나눌 수 있어요.", "chapters");
-  if (chapters.some((c) => !c.title || c.title.length > 60)) return fail("강의 제목을 60자 이내로 모두 적어 주세요.", "chapters");
-  if (chapters.some((c) => !Number.isInteger(c.minutes) || c.minutes < 1 || c.minutes > 300)) {
-    return fail("강의 길이는 1~300분으로 적어 주세요.", "chapters");
+  // 자료 + 오프라인 (DB: study_group_price·study_group_capacity)
+  let offline: { price: number; capacity: number } | null = null;
+  if (formData.get("offline") === "on") {
+    const offlinePrice = Number(String(formData.get("offlinePrice") ?? "").replace(/[^0-9]/g, ""));
+    const capacity = Number(String(formData.get("offlineCapacity") ?? "").replace(/[^0-9]/g, ""));
+    if (!Number.isInteger(offlinePrice) || offlinePrice <= price || offlinePrice > OFFLINE_PRICE_MAX) {
+      return fail(`자료 + 오프라인 가격은 자료 가격보다 높고 ${OFFLINE_PRICE_MAX.toLocaleString()}원 이하로 정해 주세요.`, "offline");
+    }
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > OFFLINE_CAPACITY_MAX) {
+      return fail(`정원은 1~${OFFLINE_CAPACITY_MAX}명으로 정해 주세요.`, "offline");
+    }
+    offline = { price: offlinePrice, capacity };
   }
 
   if (review) {
     if (summary.length < 10) return fail("검수를 요청하려면 소개를 10자 이상 적어 주세요.", "summary");
     if (covers.length === 0) return fail("검수를 요청하려면 다루는 내용을 한 줄 이상 적어 주세요.", "covers");
-    if (chapters.length < 2) return fail("검수를 요청하려면 맛보기를 포함해 강의를 2개 이상 적어 주세요.", "chapters");
   }
 
   const sb = await createServerSupabase();
@@ -200,7 +206,15 @@ export async function saveLecture(_prev: LectureState, formData: FormData): Prom
   if (id) {
     const { data, error } = await sb
       .from("lectures")
-      .update({ title, summary, price, covers, status: "draft" })
+      .update({
+        title,
+        summary,
+        price,
+        covers,
+        study_group_price: offline?.price ?? null,
+        study_group_capacity: offline?.capacity ?? null,
+        status: "draft",
+      })
       .eq("id", id)
       .eq("instructor_id", instructor.data.id)
       .select("id")
@@ -219,6 +233,8 @@ export async function saveLecture(_prev: LectureState, formData: FormData): Prom
       summary,
       price,
       covers,
+      study_group_price: offline?.price ?? null,
+      study_group_capacity: offline?.capacity ?? null,
       status: "draft",
     });
     if (error) {
@@ -228,16 +244,17 @@ export async function saveLecture(_prev: LectureState, formData: FormData): Prom
     }
   }
 
-  // 목차는 통째로 바꾼다. 첫 번째 강의가 무료 맛보기
-  const del = await sb.from("chapters").delete().eq("lecture_id", id);
-  const ins = chapters.length
-    ? await sb.from("chapters").insert(
-        chapters.map((c, i) => ({ lecture_id: id, position: i, title: c.title, minutes: c.minutes, is_preview: i === 0 })),
-      )
-    : { error: null };
-  if (del.error || ins.error) {
-    console.error("[instructor] replace chapters", del.error?.message, ins.error?.message);
-    redirect(`/instructor/lectures/${id}?saved=partial`);
+  // 결제 후 환불이 없어서, 검수 전에 자료와 맛보기 자료가 꼭 있어야 한다
+  if (review) {
+    const { data: materials, error } = await sb.from("lecture_materials").select("is_preview").eq("lecture_id", id);
+    if (error) {
+      console.error("[instructor] count materials", error.code, error.message);
+      return fail("초안은 저장했는데 자료를 확인하지 못했어요. 다시 눌러 주세요.");
+    }
+    if (materials.length === 0) return fail("초안은 저장했어요. 검수를 요청하려면 자료를 하나 이상 올려 주세요.", "materials");
+    if (!materials.some((m) => m.is_preview)) {
+      return fail("초안은 저장했어요. 검수를 요청하려면 맛보기 자료를 하나 정해 주세요.", "materials");
+    }
   }
 
   if (review) {
@@ -286,6 +303,125 @@ export async function savePayoutAccount(_prev: AccountState, formData: FormData)
   if (error) {
     console.error("[instructor] payout account", error.code, error.message);
     return fail("저장하지 못했어요. 다시 시도해 주세요.");
+  }
+  refresh();
+  return { status: "saved", at };
+}
+
+// ─── 강의 자료 (PDF) ──────────────────────────────────────
+
+export type MaterialState = { status: "idle" } | { status: "done"; at: number } | { status: "error"; at: number; message: string };
+
+const MATERIAL_ERRORS: Record<string, string> = {
+  file_required: "PDF를 먼저 올려 주세요.",
+  too_many_materials: "자료는 강의마다 20개까지 올릴 수 있어요.",
+};
+
+/**
+ * 자료 등록: 브라우저가 lecture-materials/{강의}/{id}.pdf에 먼저 올리고 그 id로 부른다.
+ * 등록한 뒤 서버가 PDF를 열어 쪽수를 센다. 열리지 않는 파일(암호·손상)이면 지운다.
+ */
+export async function addMaterial(_prev: MaterialState, formData: FormData): Promise<MaterialState> {
+  const at = Date.now();
+  const fail = (message: string): MaterialState => ({ status: "error", at, message });
+  await signedInUser();
+
+  const lectureId = clean(formData.get("lectureId"), 80);
+  const id = clean(formData.get("id"), 40);
+  const title = clean(formData.get("title"), 80);
+  const preview = formData.get("preview") === "on";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("파일을 다시 골라 주세요.");
+  if (!title || title.length > 60) return fail("자료 이름을 60자 이내로 적어 주세요.");
+
+  const sb = await createServerSupabase();
+  const { count } = await sb.from("lecture_materials").select("id", { count: "exact", head: true }).eq("lecture_id", lectureId);
+  const { error } = await sb
+    .from("lecture_materials")
+    .insert({ id, lecture_id: lectureId, title, is_preview: preview, position: count ?? 0 } as Database["public"]["Tables"]["lecture_materials"]["Insert"]);
+  if (error) {
+    const known = error.hint ? MATERIAL_ERRORS[error.hint] : undefined;
+    if (!known) console.error("[instructor] add material", error.code, error.message);
+    await sb.storage.from(MATERIAL_BUCKET).remove([materialPath(lectureId, id)]);
+    return fail(known ?? "자료를 등록하지 못했어요. 판매 중인 강의에는 자료를 더할 수 없어요.");
+  }
+
+  // 쪽수는 클라이언트가 못 쓰는 칸이라 서버 키로 채운다
+  const service = createServiceSupabase();
+  if (service) {
+    const file = await service.storage.from(MATERIAL_BUCKET).download(materialPath(lectureId, id));
+    const pages = file.error ? null : await countPdfPages(await file.data.arrayBuffer());
+    if (pages === null) {
+      await sb.from("lecture_materials").delete().eq("id", id);
+      await sb.storage.from(MATERIAL_BUCKET).remove([materialPath(lectureId, id)]);
+      return fail("PDF를 열 수 없어요. 암호가 없는 PDF로 다시 올려 주세요.");
+    }
+    const updated = await service.from("lecture_materials").update({ page_count: pages }).eq("id", id);
+    if (updated.error) console.error("[instructor] page count", updated.error.message);
+  }
+
+  refresh();
+  return { status: "done", at };
+}
+
+/** 자료 지우기 (판매 전에만). 파일을 먼저 지우고 목록에서 뺀다 */
+export async function deleteMaterial(_prev: MaterialState, formData: FormData): Promise<MaterialState> {
+  const at = Date.now();
+  await signedInUser();
+  const id = clean(formData.get("id"), 40);
+  const sb = await createServerSupabase();
+  const found = await sb.from("lecture_materials").select("lecture_id").eq("id", id).maybeSingle();
+  if (!found.data) return { status: "error", at, message: "자료를 찾지 못했어요." };
+
+  const removed = await sb.storage.from(MATERIAL_BUCKET).remove([materialPath(found.data.lecture_id, id)]);
+  const { data, error } = await sb.from("lecture_materials").delete().eq("id", id).select("id");
+  if (removed.error || error || data.length === 0) {
+    console.error("[instructor] delete material", removed.error?.message, error?.message);
+    return { status: "error", at, message: "지우지 못했어요. 판매 중인 강의의 자료는 지울 수 없어요." };
+  }
+  refresh();
+  return { status: "done", at };
+}
+
+/** 맛보기 켜고 끄기 */
+export async function setMaterialPreview(formData: FormData): Promise<void> {
+  await signedInUser();
+  const id = clean(formData.get("id"), 40);
+  const preview = formData.get("preview") === "true";
+  const sb = await createServerSupabase();
+  const { error } = await sb.from("lecture_materials").update({ is_preview: preview }).eq("id", id);
+  if (error) console.error("[instructor] material preview", error.code, error.message);
+  refresh();
+}
+
+// ─── 오프라인 수업 오픈채팅 ───────────────────────────────
+
+export type ChatState = { status: "idle" } | { status: "saved"; at: number } | { status: "error"; at: number; message: string };
+
+const OPEN_CHAT = /^https:\/\/open\.kakao\.com\/[A-Za-z0-9/_-]+$/;
+
+/** 오픈채팅 링크 저장. 비우면 지운다. 판매 중에도 강의 주인이 바꿀 수 있다 */
+export async function saveOfflineChat(_prev: ChatState, formData: FormData): Promise<ChatState> {
+  const at = Date.now();
+  await signedInUser();
+  const lectureId = clean(formData.get("lectureId"), 80);
+  const url = clean(formData.get("url"), 200);
+  const sb = await createServerSupabase();
+
+  if (!url) {
+    const { error } = await sb.from("lecture_offline_chats").delete().eq("lecture_id", lectureId);
+    if (error) console.error("[instructor] delete chat", error.code, error.message);
+    refresh();
+    return { status: "saved", at };
+  }
+  if (!OPEN_CHAT.test(url)) return { status: "error", at, message: "카카오톡 오픈채팅 링크(https://open.kakao.com/…)를 넣어 주세요." };
+
+  const existing = await sb.from("lecture_offline_chats").select("lecture_id").eq("lecture_id", lectureId).maybeSingle();
+  const { error } = existing.data
+    ? await sb.from("lecture_offline_chats").update({ url }).eq("lecture_id", lectureId)
+    : await sb.from("lecture_offline_chats").insert({ lecture_id: lectureId, url });
+  if (error) {
+    console.error("[instructor] save chat", error.code, error.message);
+    return { status: "error", at, message: "저장하지 못했어요. 내 강의에만 링크를 걸 수 있어요." };
   }
   refresh();
   return { status: "saved", at };

@@ -176,7 +176,7 @@ function VerificationItem({ row: r }: { row: PendingVerification }) {
                     <input name="examLabel" defaultValue="기말고사" className={inputClass} />
                   </label>
                   <label className="block text-sm">
-                    <span>시험일 (환불 기한 기준)</span>
+                    <span>시험일 (정산 기준)</span>
                     <input name="examDate" type="date" required className={inputClass} />
                   </label>
                   <p className="self-end text-sm text-ink-soft">과목 id가 이미 있으면 그 과목에 연결해요.</p>

@@ -1,12 +1,12 @@
-// 수강생: 로그인한 사람 기준 수강권·진도·주문. 사람마다 다르므로 캐시하지 않는다(요청 안에서만 React cache로 한 번).
+// 수강생: 로그인한 사람 기준 수강권·강의실·주문. 사람마다 다르므로 캐시하지 않는다(요청 안에서만 React cache로 한 번).
 
 import "server-only";
 import { cache } from "react";
 import type { CurrentUser } from "./auth";
-import { toCourse } from "./data";
+import { toCourse, toMaterials } from "./data";
 import type { Tables } from "./database.types";
 import { createServerSupabase } from "./supabase/server";
-import type { Course } from "./types";
+import type { Course, Material } from "./types";
 
 type PurchaseOption = Tables<"orders">["option"];
 
@@ -49,69 +49,70 @@ export const getViewerAccess = cache(async (user: CurrentUser, lectureId: string
   };
 });
 
-// ─── 시청 ─────────────────────────────────────────────────
+// ─── 강의실 ───────────────────────────────────────────────
 
-export type WatchChapter = {
-  id: string;
-  position: number;
-  title: string;
-  minutes: number;
-  preview: boolean;
-  completed: boolean;
+export type ClassMaterial = Material & {
+  /** 내가 받은 횟수 */
+  myDownloads: number;
 };
 
-export type WatchLecture = {
+export type Classroom = {
   id: string;
   title: string;
   course: Course;
   instructorName: string;
   /** 수강생·강의 주인·운영자는 전체, 그 밖에는 맛보기만 */
   access: "full" | "preview";
-  /** 진도를 기록하는 사람(수강생)인지 */
-  enrolled: boolean;
-  /** 내가 올린 강의 (질문에 답할 수 있음) */
+  /** 살아 있는 수강권의 구매 방식 */
+  option: PurchaseOption | null;
+  /** 내가 올린 강의 (질문에 답하고 오픈채팅 링크를 관리함) */
   owner: boolean;
-  chapters: WatchChapter[];
+  /** 자료 + 오프라인 강의인지 */
+  hasOffline: boolean;
+  /** 오픈채팅 링크. 자료+오프라인 수강생·강의 주인·운영자에게만 보인다(RLS) */
+  offlineChatUrl: string | null;
+  materials: ClassMaterial[];
 };
 
-type WatchRow = Pick<Tables<"lectures">, "id" | "title"> & {
+type ClassRow = Pick<Tables<"lectures">, "id" | "title" | "study_group_price"> & {
   course: Tables<"courses">;
   instructor: { name: string; user_id: string | null };
-  chapters: Pick<Tables<"chapters">, "id" | "position" | "title" | "minutes" | "is_preview">[];
+  materials: Pick<Tables<"lecture_materials">, "id" | "position" | "title" | "page_count" | "is_preview" | "created_at">[];
 };
 
 /**
- * 시청 화면 데이터. 강의가 보이지 않으면 null(판매 중이 아니고, 수강생·주인·운영자도 아님).
+ * 강의실 데이터. 강의가 보이지 않으면 null(판매 중이 아니고, 수강생·주인·운영자도 아님).
  * 판매를 멈춘 강의도 수강권이 있으면 RLS가 보여준다.
  */
-export async function getWatchLecture(user: CurrentUser, lectureId: string): Promise<WatchLecture | null> {
+export async function getClassroom(user: CurrentUser, lectureId: string): Promise<Classroom | null> {
   const sb = await createServerSupabase();
   const { data, error } = await sb
     .from("lectures")
-    .select("id, title, course:courses!inner(*), instructor:instructors!inner(name, user_id), chapters(id, position, title, minutes, is_preview)")
+    .select(
+      "id, title, study_group_price, course:courses!inner(*), instructor:instructors!inner(name, user_id), materials:lecture_materials(id, position, title, page_count, is_preview, created_at)",
+    )
     .eq("id", lectureId)
-    .overrideTypes<WatchRow[], { merge: false }>();
+    .overrideTypes<ClassRow[], { merge: false }>();
   if (error) fail(`강의 ${lectureId}`, error);
   const row = data[0];
   if (!row) return null;
 
   const access = await getViewerAccess(user, lectureId);
-  const enrolled = access.enrollment !== null;
   const owner = row.instructor.user_id === user.id;
-  const full = enrolled || owner || user.role === "admin";
+  const full = access.enrollment !== null || owner || user.role === "admin";
+  const materials = toMaterials(row.materials);
 
-  const chapterIds = row.chapters.map((c) => c.id);
-  let completed = new Set<string>();
-  if (enrolled && chapterIds.length > 0) {
-    const progress = await sb
-      .from("chapter_progress")
-      .select("chapter_id")
-      .eq("user_id", user.id)
-      .eq("completed", true)
-      .in("chapter_id", chapterIds);
-    if (progress.error) fail("진도", progress.error);
-    completed = new Set(progress.data.map((p) => p.chapter_id));
-  }
+  const [chat, downloads] = await Promise.all([
+    sb.from("lecture_offline_chats").select("url").eq("lecture_id", lectureId).maybeSingle(),
+    materials.length > 0
+      ? sb.from("material_downloads").select("material_id").eq("user_id", user.id).in("material_id", materials.map((m) => m.id))
+      : Promise.resolve({ data: [] as { material_id: string }[], error: null }),
+  ]);
+  if (chat.error) fail("오픈채팅 링크", chat.error);
+  if (downloads.error) fail("받은 기록", downloads.error);
+
+  const counts = new Map<string, number>();
+  for (const d of downloads.data ?? []) counts.set(d.material_id, (counts.get(d.material_id) ?? 0) + 1);
 
   return {
     id: row.id,
@@ -119,18 +120,11 @@ export async function getWatchLecture(user: CurrentUser, lectureId: string): Pro
     course: toCourse(row.course),
     instructorName: row.instructor.name,
     access: full ? "full" : "preview",
-    enrolled,
+    option: access.enrollment?.option ?? null,
     owner,
-    chapters: [...row.chapters]
-      .sort((a, b) => a.position - b.position)
-      .map((c) => ({
-        id: c.id,
-        position: c.position,
-        title: c.title,
-        minutes: c.minutes,
-        preview: c.is_preview,
-        completed: completed.has(c.id),
-      })),
+    hasOffline: row.study_group_price !== null,
+    offlineChatUrl: chat.data?.url ?? null,
+    materials: materials.map((m) => ({ ...m, myDownloads: counts.get(m.id) ?? 0 })),
   };
 }
 
@@ -142,8 +136,7 @@ export type MyEnrollment = {
   course: Course;
   option: PurchaseOption;
   since: string;
-  chapterCount: number;
-  completedCount: number;
+  materialCount: number;
 };
 
 export type MyOrder = {
@@ -158,43 +151,34 @@ export type MyOrder = {
 };
 
 type EnrollmentRow = Pick<Tables<"enrollments">, "lecture_id" | "option" | "created_at"> & {
-  lecture: (Pick<Tables<"lectures">, "id" | "title"> & { course: Tables<"courses">; chapters: { id: string }[] }) | null;
+  lecture: (Pick<Tables<"lectures">, "id" | "title"> & { course: Tables<"courses">; materials: { id: string }[] }) | null;
 };
 
 export async function listMyEnrollments(user: CurrentUser): Promise<MyEnrollment[]> {
   const sb = await createServerSupabase();
   const { data, error } = await sb
     .from("enrollments")
-    .select("lecture_id, option, created_at, lecture:lectures(id, title, course:courses!inner(*), chapters(id))")
+    .select("lecture_id, option, created_at, lecture:lectures(id, title, course:courses!inner(*), materials:lecture_materials(id))")
     .eq("user_id", user.id)
     .is("revoked_at", null)
     .order("created_at", { ascending: false })
     .overrideTypes<EnrollmentRow[], { merge: false }>();
   if (error) fail("내 수강권", error);
 
-  const rows = data.filter((r): r is EnrollmentRow & { lecture: NonNullable<EnrollmentRow["lecture"]> } => r.lecture !== null);
-  const chapterIds = rows.flatMap((r) => r.lecture.chapters.map((c) => c.id));
-  const done = new Set<string>();
-  if (chapterIds.length > 0) {
-    const progress = await sb
-      .from("chapter_progress")
-      .select("chapter_id")
-      .eq("user_id", user.id)
-      .eq("completed", true)
-      .in("chapter_id", chapterIds);
-    if (progress.error) fail("진도", progress.error);
-    for (const p of progress.data) done.add(p.chapter_id);
-  }
-
-  return rows.map((r) => ({
-    lectureId: r.lecture.id,
-    title: r.lecture.title,
-    course: toCourse(r.lecture.course),
-    option: r.option,
-    since: r.created_at,
-    chapterCount: r.lecture.chapters.length,
-    completedCount: r.lecture.chapters.filter((c) => done.has(c.id)).length,
-  }));
+  return data.flatMap((r) =>
+    r.lecture
+      ? [
+          {
+            lectureId: r.lecture.id,
+            title: r.lecture.title,
+            course: toCourse(r.lecture.course),
+            option: r.option,
+            since: r.created_at,
+            materialCount: r.lecture.materials.length,
+          },
+        ]
+      : [],
+  );
 }
 
 type OrderRow = Pick<Tables<"orders">, "id" | "lecture_id" | "option" | "amount" | "status" | "created_at"> & {

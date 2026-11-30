@@ -407,6 +407,76 @@ export type Database = {
           },
         ]
       }
+      lecture_materials: {
+        Row: {
+          created_at: string
+          file_path: string
+          file_size: number | null
+          id: string
+          is_preview: boolean
+          lecture_id: string
+          page_count: number | null
+          position: number
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          file_path: string
+          file_size?: number | null
+          id: string
+          is_preview?: boolean
+          lecture_id: string
+          page_count?: number | null
+          position?: number
+          title: string
+        }
+        Update: {
+          created_at?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          is_preview?: boolean
+          lecture_id?: string
+          page_count?: number | null
+          position?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lecture_materials_lecture_id_fkey"
+            columns: ["lecture_id"]
+            isOneToOne: false
+            referencedRelation: "lectures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lecture_offline_chats: {
+        Row: {
+          lecture_id: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          lecture_id: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          lecture_id?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lecture_offline_chats_lecture_id_fkey"
+            columns: ["lecture_id"]
+            isOneToOne: true
+            referencedRelation: "lectures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lecture_questions: {
         Row: {
           answer: string | null
@@ -535,6 +605,45 @@ export type Database = {
             columns: ["instructor_id"]
             isOneToOne: false
             referencedRelation: "instructors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      material_downloads: {
+        Row: {
+          copy_path: string | null
+          downloaded_at: string
+          id: number
+          material_id: string
+          user_id: string | null
+        }
+        Insert: {
+          copy_path?: string | null
+          downloaded_at?: string
+          id?: never
+          material_id: string
+          user_id?: string | null
+        }
+        Update: {
+          copy_path?: string | null
+          downloaded_at?: string
+          id?: never
+          material_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "material_downloads_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "lecture_materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_downloads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

@@ -67,7 +67,6 @@ async function AdminPayments() {
 
 function IssueItem({ issue: e }: { issue: PaymentIssue }) {
   const o = e.order;
-  const ratio = o && o.chapterCount > 0 ? o.completedCount / o.chapterCount : 0;
 
   return (
     <li className="grid gap-3 border-b border-rule py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
@@ -87,13 +86,13 @@ function IssueItem({ issue: e }: { issue: PaymentIssue }) {
             <dd className="text-ink">
               {o.buyer.name ?? "이름 없음"} ({o.buyer.studentId ?? "학번 없음"}), {o.buyer.nickname ?? "닉네임 없음"}
             </dd>
-            <dt>진도</dt>
-            <dd className={ratio >= 0.3 ? "font-semibold text-ink" : "text-ink"}>
-              {o.chapterCount}강 중 {o.completedCount}강 ({Math.round(ratio * 100)}%)
+            <dt>자료 받음</dt>
+            <dd className={o.downloadCount > 0 ? "font-semibold text-ink" : "text-ink"}>
+              {o.downloadCount > 0 ? `${o.downloadCount}번` : "아직 안 받음"}
             </dd>
-            <dt>환불 기한</dt>
+            <dt>시험일</dt>
             <dd className="text-ink">
-              {koDate(o.examDate)} {o.examLabel}까지
+              {koDate(o.examDate)} {o.examLabel}
             </dd>
             <dt>주문 상태</dt>
             <dd className="text-ink">{STATUS_LABEL[o.status]}</dd>
