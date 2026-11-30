@@ -44,7 +44,7 @@ export default function TermsPage() {
 
       <Clause title="제5조 (탈퇴)">
         <p>
-          회원은 언제든 {OPERATOR.email}로 탈퇴를 요청할 수 있고, 운영자는 바로 처리해요. 탈퇴하면 수강권도 함께 없어지니, 받을 자료가 남아 있다면 먼저
+          회원은 언제든 {OPERATOR.email}으로 탈퇴를 요청할 수 있고, 운영자는 바로 처리해요. 탈퇴하면 수강권도 함께 없어지니, 받을 자료가 남아 있다면 먼저
           받아 두세요. 개인정보 처리는{" "}
           <Link href="/privacy" className="underline underline-offset-4">
             개인정보처리방침
@@ -74,7 +74,7 @@ export default function TermsPage() {
             오프라인 수업이 열리지 않을 때.
           </li>
           <li>그 밖에 법에 따라 환불해야 하는 경우에는 법을 따라요.</li>
-          <li>환불은 그로블 결제 내역이나 {OPERATOR.email}로 요청할 수 있어요. 환불이 끝나면 수강권은 회수돼요.</li>
+          <li>환불은 그로블 결제 내역이나 {OPERATOR.email}으로 요청할 수 있어요. 환불이 끝나면 수강권은 회수돼요.</li>
         </Items>
       </Clause>
 
@@ -129,7 +129,7 @@ export default function TermsPage() {
 
       <Clause title="제13조 (분쟁 해결)">
         <p>
-          문의와 불만은 {OPERATOR.email}로 받아요. 이 약관은 대한민국 법을 따르고, 분쟁이 소송으로 가면 민사소송법에 따른 관할 법원에서 다퉈요.
+          문의와 불만은 {OPERATOR.email}으로 받아요. 이 약관은 대한민국 법을 따르고, 분쟁이 소송으로 가면 민사소송법에 따른 관할 법원에서 다퉈요.
         </p>
       </Clause>
     </LegalDoc>
