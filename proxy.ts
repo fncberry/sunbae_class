@@ -5,7 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-const PROTECTED_PREFIXES = ["/instructor", "/admin", "/class", "/onboarding", "/my", "/checkout"];
+// /admin은 여기 넣지 않는다. 로그인으로 보내면 운영자 화면이 있다는 게 드러나서, 페이지가 404를 돌려준다(requireAdmin).
+const PROTECTED_PREFIXES = ["/instructor", "/class", "/onboarding", "/my", "/checkout"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

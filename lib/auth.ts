@@ -70,10 +70,14 @@ export function onboardingPath(nextPath: string): string {
   return `/onboarding?next=${encodeURIComponent(safeNextPath(nextPath))}`;
 }
 
-/** 운영자 전용 화면. 운영자가 아니면 화면이 있다는 것도 알리지 않는다(404). */
+/**
+ * 운영자 전용 화면. 운영자가 아니면 화면이 있다는 것도 알리지 않는다(404).
+ * 로그인 안 한 사람도 로그인 화면으로 보내지 않고 404를 보여준다.
+ */
 export async function requireAdmin(nextPath: string): Promise<CurrentUser> {
-  const user = await requireUser(nextPath);
-  if (user.role !== "admin") notFound();
+  const user = await getCurrentUser();
+  if (user?.role !== "admin") notFound();
+  if (!user.onboarded) redirect(onboardingPath(nextPath));
   return user;
 }
 
