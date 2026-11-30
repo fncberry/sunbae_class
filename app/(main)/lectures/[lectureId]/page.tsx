@@ -37,7 +37,7 @@ async function LectureContent({ params }: { params: PageProps<"/lectures/[lectur
           <h1 className="font-serif text-[34px] font-bold leading-[1.3]">{lecture.title}</h1>
           <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink-soft">{lecture.summary}</p>
           <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            <span>평점 {lecture.rating} (후기 {lecture.reviewCount}개)</span>
+            <span>{lecture.reviewCount > 0 ? `평점 ${lecture.rating} (후기 ${lecture.reviewCount}개)` : "아직 후기 없음"}</span>
             <span>수강생 {lecture.sales}명</span>
             <span>{materialsLabel(lecture.materials)}</span>
             {lecture.offline && <span>오프라인 수업 정원 {lecture.offline.capacity}명</span>}

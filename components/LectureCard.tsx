@@ -39,7 +39,7 @@ export function LectureCard({ lecture, showCourse = true }: { lecture: LectureWi
             <span className="whitespace-nowrap">{materialsLabel(lecture.materials)}</span>
             <span className="md:hidden">, </span>
             <span className="whitespace-nowrap md:block">
-              평점 {lecture.rating}, 후기 {lecture.reviewCount}개
+              {lecture.reviewCount > 0 ? `평점 ${lecture.rating}, 후기 ${lecture.reviewCount}개` : "아직 후기 없음"}
             </span>
           </p>
         </div>
