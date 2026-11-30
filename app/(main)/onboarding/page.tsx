@@ -20,7 +20,7 @@ export default function OnboardingPage(props: PageProps<"/onboarding">) {
           이름, 닉네임, 학번, 학과만 적으면 끝나요. 한 번만 하면 돼요.
         </p>
         <ul className="mt-8 max-w-[44ch] space-y-2.5 text-sm leading-relaxed text-ink-soft">
-          <li>학번은 영상 워터마크에 들어가서, 한 학번은 한 계정에만 쓸 수 있어요.</li>
+          <li>학번은 자료 워터마크에 들어가서, 한 학번은 한 계정에만 쓸 수 있어요.</li>
           <li>강의를 올리고 싶다면 가입 후 강사 지원에서 성적을 인증하면 돼요.</li>
         </ul>
       </div>

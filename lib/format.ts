@@ -1,4 +1,4 @@
-import type { Course, Instructor, Lecture } from "./types";
+import type { Course, Instructor } from "./types";
 
 /** "컴퓨터학과 24학번". 학번이 없으면 학과만. */
 export function instructorMeta(instructor: Pick<Instructor, "major" | "admissionYear">) {
@@ -19,19 +19,8 @@ export function courseShortLabel(course: Course) {
   return course.kind === "major" ? `${course.code} ${course.name} (${course.professor})` : course.name;
 }
 
-export function totalMinutes(lecture: Pick<Lecture, "chapters">) {
-  return lecture.chapters.reduce((sum, c) => sum + c.minutes, 0);
-}
-
 export function won(amount: number) {
   return `${amount.toLocaleString("ko-KR")}원`;
-}
-
-export function minutesLabel(total: number) {
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  if (h === 0) return `${m}분`;
-  return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
 }
 
 export function shortDate(iso: string) {
@@ -64,7 +53,17 @@ export function koDateOf(timestamp: string) {
   return koDate(kstDay.format(new Date(timestamp)));
 }
 
-export const OPTION_LABEL = { video: "영상 강의", study: "스터디반" } as const;
+/** 구매 방식. DB 값은 그대로(video·study) 두고 이름만 바꿨다 */
+export const OPTION_LABEL = { video: "자료", study: "자료 + 오프라인" } as const;
+
+/** 자료 목록 요약: "자료 3개, 42쪽" */
+export function materialsLabel(materials: { pages: number | null }[]) {
+  const pages = materials.reduce((sum, m) => sum + (m.pages ?? 0), 0);
+  return pages > 0 ? `자료 ${materials.length}개, ${pages}쪽` : `자료 ${materials.length}개`;
+}
+
+/** PDF 한 개 최대 크기 (버킷 lecture-materials의 제한과 같다) */
+export const MATERIAL_MAX_BYTES = 10 * 1024 * 1024;
 
 /** 강사 몫(%). 실제 정산 금액은 DB 트리거(private.prepare_settlement)가 같은 비율로 계산한다 */
 export const INSTRUCTOR_SHARE_PERCENT = 80;

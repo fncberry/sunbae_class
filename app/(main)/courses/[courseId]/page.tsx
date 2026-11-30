@@ -43,10 +43,6 @@ export default async function CoursePage(props: PageProps<"/courses/[courseId]">
             <dt className="text-ink-soft">{isMajor ? "기말고사" : "다음 시험"}</dt>
             <dd>{koDate(course.examDate)}</dd>
           </div>
-          <div className="flex justify-between border-t border-rule pt-3">
-            <dt className="text-ink-soft">환불 마감</dt>
-            <dd>{course.examLabel} 당일까지</dd>
-          </div>
         </dl>
       </header>
 

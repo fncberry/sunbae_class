@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LectureWithRelations } from "@/lib/types";
-import { courseLabel, instructorMeta, minutesLabel, totalMinutes, won } from "@/lib/format";
+import { courseLabel, instructorMeta, materialsLabel, won } from "@/lib/format";
 import { VerifiedBadge } from "./VerifiedBadge";
 
 /** 강의 한 줄. 목록에서 카드 대신 행으로 쓴다. */
@@ -36,7 +36,7 @@ export function LectureCard({ lecture, showCourse = true }: { lecture: LectureWi
         <div className="flex items-baseline justify-between md:block md:text-right">
           <p className="text-lg font-semibold">{won(lecture.price)}</p>
           <p className="text-sm text-ink-soft md:mt-1">
-            <span className="whitespace-nowrap">{minutesLabel(totalMinutes(lecture))}</span>
+            <span className="whitespace-nowrap">{materialsLabel(lecture.materials)}</span>
             <span className="md:hidden">, </span>
             <span className="whitespace-nowrap md:block">
               평점 {lecture.rating}, 후기 {lecture.reviewCount}개

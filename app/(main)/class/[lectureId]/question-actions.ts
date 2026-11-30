@@ -27,7 +27,7 @@ export async function askQuestion(_prev: QuestionState, formData: FormData): Pro
   const body = String(formData.get("body") ?? "").trim();
   const fail = (message: string): QuestionState => ({ status: "error", message, at: Date.now() });
 
-  const back = `/watch/${encodeURIComponent(lectureId)}`;
+  const back = `/class/${encodeURIComponent(lectureId)}`;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(back)}`);
   if (!user.onboarded) redirect(onboardingPath(back));

@@ -6,8 +6,10 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { requireUser } from "@/lib/auth";
 import { listCourses } from "@/lib/data";
 import { courseLabel } from "@/lib/format";
-import { getInstructorCenter, getMyLecture } from "@/lib/instructor-center";
+import { getInstructorCenter, getMyLecture, getOfflineChatUrl } from "@/lib/instructor-center";
 import { LectureForm } from "../../LectureForm";
+import { MaterialManager } from "../../MaterialManager";
+import { OfflineChatForm } from "../../OfflineChatForm";
 import { LECTURE_STATUS_TEXT } from "../../status";
 
 export const metadata: Metadata = { title: "강의 만들기 | 선배클래스", robots: { index: false } };
@@ -21,9 +23,8 @@ const STATUS_LINE: Record<keyof typeof LECTURE_STATUS_TEXT, string> = {
 };
 
 const SAVED_NOTICE: Record<string, string> = {
-  draft: "초안을 저장했어요.",
+  draft: "초안을 저장했어요. 이제 아래에서 자료를 올려 주세요.",
   review: "검수를 요청했어요. 보통 1~2일 걸려요.",
-  partial: "강의 정보는 저장했는데 강의 목록은 저장하지 못했어요. 다시 저장해 주세요.",
 };
 
 export default function LectureEditorPage(props: PageProps<"/instructor/lectures/[lectureId]">) {
@@ -47,6 +48,7 @@ async function LectureEditor({ params, searchParams }: PageProps<"/instructor/le
 
   const course = lecture ? courses.find((c) => c.id === lecture.courseId) : undefined;
   const editable = !lecture || lecture.status === "draft" || lecture.status === "reviewing" || lecture.status === "rejected";
+  const chatUrl = lecture?.offline ? await getOfflineChatUrl(lecture.id) : null;
 
   return (
     <DashboardShell
@@ -87,6 +89,41 @@ async function LectureEditor({ params, searchParams }: PageProps<"/instructor/le
             />
           )}
         </div>
+
+        {lecture && (
+          <section className="mt-14">
+            <h2 className="font-serif text-xl font-bold">자료</h2>
+            <p className="mt-1 text-sm text-ink-soft">PDF만 올릴 수 있어요. 수강생이 받을 때마다 그 사람 학번이 찍혀요. 맛보기 자료가 하나 이상 있어야 해요.</p>
+            <div className="mt-4">
+              {editable ? (
+                <MaterialManager lectureId={lecture.id} materials={lecture.materials} />
+              ) : (
+                <ul className="max-w-3xl border-t border-ink text-sm">
+                  {lecture.materials.map((m) => (
+                    <li key={m.id} className="flex justify-between gap-4 border-b border-rule py-3">
+                      <a href={`/api/materials/${m.id}`} className="underline underline-offset-4">
+                        {m.title}
+                      </a>
+                      <span className="text-ink-soft">{m.preview ? "맛보기 · " : ""}{m.pages ? `${m.pages}쪽` : "PDF"}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
+
+        {lecture?.offline && (
+          <section className="mt-14">
+            <h2 className="font-serif text-xl font-bold">오프라인 수업</h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              자료 + 오프라인 {lecture.offline.capacity}명 정원. 판매 중에도 링크를 바꿀 수 있어요.
+            </p>
+            <div className="mt-4">
+              <OfflineChatForm lectureId={lecture.id} url={chatUrl} />
+            </div>
+          </section>
+        )}
       </div>
     </DashboardShell>
   );

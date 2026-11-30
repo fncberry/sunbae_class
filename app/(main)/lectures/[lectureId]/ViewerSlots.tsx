@@ -5,13 +5,13 @@ import Link from "next/link";
 import { PurchaseBox } from "@/components/PurchaseBox";
 import { ReviewForm } from "@/components/ReviewForm";
 import { getCurrentUser } from "@/lib/auth";
-import { won } from "@/lib/format";
+import { OPTION_LABEL, won } from "@/lib/format";
 import { getViewerAccess } from "@/lib/learning";
 import type { LectureWithRelations } from "@/lib/types";
 
-type Lecture = Pick<LectureWithRelations, "id" | "price" | "studyGroup" | "course">;
+type Lecture = Pick<LectureWithRelations, "id" | "price" | "offline" | "materials" | "course">;
 
-/** 결제 상자(로그아웃·미수강), 이어서 보기(수강 중), 내 강의 안내(강사 본인) */
+/** 결제 상자(로그아웃·미수강), 강의실 가기(수강 중), 내 강의 안내(강사 본인) */
 export async function PurchaseSlot({ lecture }: { lecture: Lecture }) {
   const user = await getCurrentUser();
   const access = user?.onboarded ? await getViewerAccess(user, lecture.id) : null;
@@ -21,15 +21,15 @@ export async function PurchaseSlot({ lecture }: { lecture: Lecture }) {
       <>
         <div className="rounded-ui border border-ink p-6">
           <p className="font-semibold">수강 중인 강의예요</p>
-          <p className="mt-1 text-sm text-ink-soft">{access.enrollment.option === "study" ? "스터디반" : "영상 강의"}</p>
+          <p className="mt-1 text-sm text-ink-soft">{OPTION_LABEL[access.enrollment.option]}</p>
           <Link
-            href={`/watch/${lecture.id}`}
+            href={`/class/${lecture.id}`}
             className="mt-5 block w-full rounded-ui bg-ink py-3.5 text-center font-semibold text-paper hover:bg-ink/85"
           >
-            이어서 보기
+            강의실 가기
           </Link>
         </div>
-        <MobileBar href={`/watch/${lecture.id}`} label="이어서 보기" />
+        <MobileBar href={`/class/${lecture.id}`} label="강의실 가기" />
       </>
     );
   }
@@ -58,14 +58,13 @@ export function PurchaseFallback({ lecture }: { lecture: Lecture }) {
       <PurchaseBox
         lectureId={lecture.id}
         price={lecture.price}
-        studyGroup={lecture.studyGroup}
-        examDate={lecture.course.examDate}
-        examLabel={lecture.course.examLabel}
+        offline={lecture.offline}
+        materialCount={lecture.materials.length}
       />
       <MobileBar
         href="#purchase"
         label="구매 방식 고르기"
-        price={`${won(lecture.price)}${lecture.studyGroup ? "부터" : ""}`}
+        price={`${won(lecture.price)}${lecture.offline ? "부터" : ""}`}
       />
     </>
   );

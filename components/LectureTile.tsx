@@ -31,8 +31,8 @@ export function LectureTile({ lecture, className }: { lecture: LectureWithRelati
         </p>
         <p className="mt-2.5 flex items-baseline gap-2">
           <span className="text-[17px] font-semibold">{won(lecture.price)}</span>
-          {lecture.studyGroup && lecture.studyGroup.remaining > 0 && (
-            <span className="text-xs text-ink-soft">스터디반 {lecture.studyGroup.remaining}자리</span>
+          {lecture.offline && lecture.offline.remaining > 0 && (
+            <span className="text-xs text-ink-soft">오프라인 {lecture.offline.remaining}자리</span>
           )}
         </p>
       </Link>

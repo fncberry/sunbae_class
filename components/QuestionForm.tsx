@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { askQuestion, type QuestionState } from "@/app/(main)/watch/[lectureId]/question-actions";
+import { askQuestion, type QuestionState } from "@/app/(main)/class/[lectureId]/question-actions";
 import { QUESTION_MAX } from "@/lib/format";
 
-export function QuestionForm({ lectureId, chapterId, chapterTitle }: { lectureId: string; chapterId: string; chapterTitle: string }) {
+export function QuestionForm({ lectureId }: { lectureId: string }) {
   const [state, action, pending] = useActionState<QuestionState, FormData>(askQuestion, { status: "idle" });
   const [length, setLength] = useState(0);
   // 올리고 나면 입력칸을 비운다(폼을 새로 그린다)
@@ -13,16 +13,15 @@ export function QuestionForm({ lectureId, chapterId, chapterTitle }: { lectureId
   return (
     <form key={formKey} action={action} className="rounded-ui border border-rule p-4">
       <input type="hidden" name="lectureId" value={lectureId} />
-      <input type="hidden" name="chapterId" value={chapterId} />
       <label className="block text-sm">
-        <span className="font-semibold">{chapterTitle}에 질문하기</span>
+        <span className="font-semibold">선배에게 질문하기</span>
         <textarea
           name="body"
           required
           maxLength={QUESTION_MAX}
           rows={3}
           onChange={(e) => setLength(e.target.value.length)}
-          placeholder="몇 분쯤, 어떤 부분이 헷갈렸는지 적어 주세요."
+          placeholder="어떤 자료 몇 쪽이 헷갈렸는지 적어 주세요."
           className="mt-2 w-full rounded-ui border border-ink-faint p-3 text-base leading-relaxed placeholder:text-ink-faint focus:border-ink"
         />
       </label>

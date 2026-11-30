@@ -1,10 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Plus, X } from "lucide-react";
 import { saveLecture, type LectureField, type LectureState } from "./actions";
-
-type Chapter = { key: number; title: string; minutes: string };
 
 const fieldClass =
   "rounded-ui border border-ink-faint bg-paper px-3 text-[15px] placeholder:text-ink-faint focus:border-ink aria-[invalid=true]:border-pen";
@@ -16,7 +13,8 @@ export type LectureFormValues = {
   summary: string;
   price: number;
   covers: string[];
-  chapters: { title: string; minutes: number }[];
+  /** 자료 + 오프라인 (DB: study_group_*) */
+  offline: { price: number; capacity: number } | null;
 };
 
 export function LectureForm({
@@ -36,30 +34,9 @@ export function LectureForm({
   const [state, action, pending] = useActionState<LectureState, FormData>(saveLecture, { status: "idle" });
   const error = state.status === "error" ? state : null;
   const invalid = (f: LectureField) => (error?.field === f ? true : undefined);
+  const [offline, setOffline] = useState(lecture?.offline !== null && lecture?.offline !== undefined);
 
   const [, startTransition] = useTransition();
-  const [chapters, setChapters] = useState<Chapter[]>(() => {
-    const initial = lecture?.chapters.length
-      ? lecture.chapters.map((c) => ({ title: c.title, minutes: String(c.minutes) }))
-      : [
-          { title: "0강. 맛보기", minutes: "" },
-          { title: "", minutes: "" },
-        ];
-    return initial.map((c, i) => ({ ...c, key: i }));
-  });
-  const [keySeed, setKeySeed] = useState(chapters.length);
-
-  function addChapter() {
-    setChapters((cs) => [...cs, { key: keySeed, title: "", minutes: "" }]);
-    setKeySeed((k) => k + 1);
-  }
-  function update(key: number, patch: Partial<Chapter>) {
-    setChapters((cs) => cs.map((c) => (c.key === key ? { ...c, ...patch } : c)));
-  }
-  function remove(key: number) {
-    setChapters((cs) => (cs.length > 1 ? cs.filter((c) => c.key !== key) : cs));
-  }
-
   // <form action>은 저장 뒤 입력값을 기본값으로 되돌리므로, 직접 보내서 실패해도 적은 내용이 남게 한다
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -93,7 +70,7 @@ export function LectureForm({
           </label>
         )}
         <label className="block text-sm">
-          <span className="font-medium">가격 (원)</span>
+          <span className="font-medium">자료 가격 (원)</span>
           <input
             name="price"
             required
@@ -148,51 +125,36 @@ export function LectureForm({
         </span>
       </label>
 
-      <fieldset aria-invalid={invalid("chapters")}>
-        <legend className="text-sm font-medium">강의 목록</legend>
-        <p className="mt-1 text-sm text-ink-faint">첫 번째 강의는 누구나 볼 수 있는 맛보기예요. 길이는 대략 적고, 영상을 올리면 맞춰져요.</p>
-        <ol className="mt-3 space-y-2">
-          {chapters.map((c, i) => (
-            <li key={c.key} className="flex items-center gap-2">
-              <span className="w-6 shrink-0 text-right text-sm text-ink-faint">{i + 1}</span>
+      <fieldset className="rounded-ui border border-rule p-4" aria-invalid={invalid("offline")}>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" name="offline" checked={offline} onChange={(e) => setOffline(e.target.checked)} className="size-4 accent-ink" />
+          오프라인 수업도 열기
+        </label>
+        <p className="mt-1 pl-6 text-sm text-ink-faint">자료에 직접 만나는 수업을 더해 따로 팔아요. 일정은 오픈채팅방에서 수강생과 정해요.</p>
+        {offline && (
+          <div className="mt-4 grid gap-4 pl-6 sm:grid-cols-2">
+            <label className="block text-sm">
+              <span className="font-medium">자료 + 오프라인 가격 (원)</span>
               <input
-                name="chapterTitle"
-                value={c.title}
-                onChange={(e) => update(c.key, { title: e.target.value })}
-                maxLength={60}
-                placeholder={i === 0 ? "0강. 맛보기" : `${i}강. 제목`}
-                aria-label={`${i + 1}번째 강의 제목`}
-                className={`${fieldClass} h-10 min-w-0 flex-1`}
-              />
-              <input
-                name="chapterMinutes"
-                value={c.minutes}
-                onChange={(e) => update(c.key, { minutes: e.target.value.replace(/[^0-9]/g, "") })}
+                name="offlinePrice"
                 inputMode="numeric"
-                placeholder="분"
-                aria-label={`${i + 1}번째 강의 길이(분)`}
-                className={`${fieldClass} h-10 w-20 shrink-0 text-right`}
+                defaultValue={lecture?.offline?.price ?? 19900}
+                aria-invalid={invalid("offline")}
+                className={`${inputClass} h-11`}
               />
-              <button
-                type="button"
-                onClick={() => remove(c.key)}
-                disabled={chapters.length === 1}
-                aria-label={`${i + 1}번째 강의 빼기`}
-                className="grid size-10 shrink-0 place-items-center rounded-ui text-ink-soft hover:bg-wash hover:text-ink disabled:opacity-30"
-              >
-                <X size={16} aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ol>
-        <button
-          type="button"
-          onClick={addChapter}
-          disabled={chapters.length >= 30}
-          className="mt-3 inline-flex items-center gap-1.5 pl-8 text-sm text-ink-soft hover:text-ink disabled:opacity-40"
-        >
-          <Plus size={15} aria-hidden /> 강의 추가
-        </button>
+            </label>
+            <label className="block text-sm">
+              <span className="font-medium">정원 (명)</span>
+              <input
+                name="offlineCapacity"
+                inputMode="numeric"
+                defaultValue={lecture?.offline?.capacity ?? 10}
+                aria-invalid={invalid("offline")}
+                className={`${inputClass} h-11`}
+              />
+            </label>
+          </div>
+        )}
       </fieldset>
 
       <p className="text-sm text-ink-soft">기출문제 원본이나 교수님 강의자료를 그대로 쓰면 공개되지 않아요.</p>
@@ -205,17 +167,19 @@ export function LectureForm({
           disabled={pending}
           className="rounded-ui border border-ink-faint px-5 py-3 text-sm font-medium hover:border-ink disabled:opacity-60"
         >
-          초안 저장
+          {lecture ? "초안 저장" : "초안 저장하고 자료 올리기"}
         </button>
-        <button
-          type="submit"
-          name="intent"
-          value="review"
-          disabled={pending}
-          className="rounded-ui bg-ink px-5 py-3 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-60"
-        >
-          저장하고 검수 요청
-        </button>
+        {lecture && (
+          <button
+            type="submit"
+            name="intent"
+            value="review"
+            disabled={pending}
+            className="rounded-ui bg-ink px-5 py-3 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-60"
+          >
+            저장하고 검수 요청
+          </button>
+        )}
         <p role="status" aria-live="polite" className={`text-sm ${error ? "text-pen" : "text-ink-soft"}`}>
           {pending ? "저장하는 중" : message}
         </p>

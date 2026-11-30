@@ -61,7 +61,7 @@ const TABS: Tab[] = [
     key: "exam",
     label: "기말 임박",
     title: "기말고사가 가까운 과목부터",
-    desc: "시험일이 빠른 순서예요. 환불은 각 과목 시험 당일까지 돼요.",
+    desc: "시험일이 빠른 순서예요.",
     href: "/courses?sort=exam",
     color: "#24493f",
     pick: (all) => sortLectures(all.filter((l) => l.course.kind === "major"), "exam"),

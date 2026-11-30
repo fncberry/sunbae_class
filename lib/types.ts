@@ -37,15 +37,18 @@ export type Instructor = {
   bio: string;
 };
 
-export type Chapter = {
-  /** DB의 순서(0부터). 시청 화면 주소 ?c=에 쓴다 */
-  position?: number;
+/** 강의 자료(PDF). 받을 때 받는 사람 학번이 찍힌다 */
+export type Material = {
+  id: string;
   title: string;
-  minutes: number;
-  preview?: boolean;
+  /** 서버가 PDF를 열어 센 쪽수. 아직 모르면 null */
+  pages: number | null;
+  /** 맛보기: 로그인한 누구나 받을 수 있다 */
+  preview: boolean;
 };
 
-export type StudyGroup = { price: number; capacity: number; remaining: number };
+/** 자료 + 오프라인 수업 (DB: study_group_*, 구매 방식 값 study) */
+export type Offline = { price: number; capacity: number; remaining: number };
 
 export type LectureStatus = "초안" | "검수 중" | "판매 중" | "숨김" | "반려";
 
@@ -56,8 +59,8 @@ export type Lecture = {
   title: string;
   summary: string;
   price: number;
-  studyGroup?: StudyGroup;
-  chapters: Chapter[];
+  offline?: Offline;
+  materials: Material[];
   covers: string[];
   rating: number;
   reviewCount: number;

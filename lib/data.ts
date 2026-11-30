@@ -13,6 +13,7 @@ import type {
   InstructorProfile,
   LectureStatus,
   LectureWithRelations,
+  Material,
   Review,
 } from "./types";
 
@@ -62,16 +63,24 @@ type PublicReview = Pick<Tables<"reviews">, "id" | "lecture_id" | "author_label"
 type LectureRow = Tables<"lectures"> & {
   course: Tables<"courses">;
   instructor: PublicInstructor & { grade_verifications: PublicVerification[] };
-  chapters: Tables<"chapters">[];
+  materials: MaterialRow[];
 };
 
-// 강의 + 과목 + 강사(+ 이 과목 성적 인증) + 목차를 한 번에 가져온다
+type MaterialRow = Pick<Tables<"lecture_materials">, "id" | "position" | "title" | "page_count" | "is_preview" | "created_at">;
+
+// 강의 + 과목 + 강사(+ 이 과목 성적 인증) + 자료 목록을 한 번에 가져온다 (자료 파일 경로는 공개하지 않는다)
 const LECTURE_SELECT = `
   *,
   course:courses!inner(*),
   instructor:instructors!inner(${INSTRUCTOR_PUBLIC}, grade_verifications(${VERIFICATION_PUBLIC})),
-  chapters(*)
+  materials:lecture_materials(id, position, title, page_count, is_preview, created_at)
 ` as const;
+
+export function toMaterials(rows: MaterialRow[]): Material[] {
+  return [...rows]
+    .sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))
+    .map((m) => ({ id: m.id, title: m.title, pages: m.page_count, preview: m.is_preview }));
+}
 
 /**
  * 강의 카드에 붙는 강사 정보는 "그 강의 과목"의 승인된 성적 인증 기준이다.
@@ -95,11 +104,7 @@ function toLecture(row: LectureRow): LectureWithRelations | null {
     bio: row.instructor.bio,
   };
 
-  const chapters = [...row.chapters]
-    .sort((a, b) => a.position - b.position)
-    .map((c) => ({ position: c.position, title: c.title, minutes: c.minutes, preview: c.is_preview || undefined }));
-
-  const studyGroup =
+  const offline =
     row.study_group_price !== null && row.study_group_capacity !== null
       ? {
           price: row.study_group_price,
@@ -115,8 +120,8 @@ function toLecture(row: LectureRow): LectureWithRelations | null {
     title: row.title,
     summary: row.summary,
     price: row.price,
-    studyGroup,
-    chapters,
+    offline,
+    materials: toMaterials(row.materials),
     covers: row.covers,
     rating: row.review_count ? Math.round((row.rating_sum / row.review_count) * 10) / 10 : 0,
     reviewCount: row.review_count,

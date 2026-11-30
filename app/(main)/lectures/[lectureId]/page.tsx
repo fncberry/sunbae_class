@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { Play } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { SyllabusRow } from "@/components/SyllabusRow";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { getLecture, listLectureIds, listReviews } from "@/lib/data";
-import { courseLabel, instructorMeta, koDate, minutesLabel, totalMinutes } from "@/lib/format";
+import { courseLabel, instructorMeta, koDate, materialsLabel, won } from "@/lib/format";
 import { PurchaseFallback, PurchaseSlot, ReviewSlot } from "./ViewerSlots";
 
 export async function generateStaticParams() {
@@ -20,8 +20,6 @@ export default async function LecturePage(props: PageProps<"/lectures/[lectureId
 
   const { course, instructor } = lecture;
   const lectureReviews = await listReviews(lecture.id);
-  const preview = lecture.chapters.find((c) => c.preview);
-  const watchHref = (position: number | undefined) => `/watch/${lecture.id}?c=${position ?? 0}`;
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-28 pt-10 lg:pb-0">
@@ -36,29 +34,10 @@ export default async function LecturePage(props: PageProps<"/lectures/[lectureId
           <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-sm">
             <span>평점 {lecture.rating} (후기 {lecture.reviewCount}개)</span>
             <span>수강생 {lecture.sales}명</span>
-            <span>
-              {lecture.chapters.length}강, 총 {minutesLabel(totalMinutes(lecture))}
-            </span>
+            <span>{materialsLabel(lecture.materials)}</span>
+            {lecture.offline && <span>오프라인 수업 정원 {lecture.offline.capacity}명</span>}
           </p>
 
-          <figure className="mt-10">
-            <div className="relative grid aspect-video place-items-center rounded-ui bg-ink">
-              {preview && (
-                <Link
-                  href={watchHref(preview.position)}
-                  aria-label="맛보기 재생"
-                  className="grid h-16 w-16 place-items-center rounded-full bg-paper text-ink hover:bg-wash"
-                >
-                  <Play size={24} className="ml-1 fill-ink" />
-                </Link>
-              )}
-            </div>
-            {preview && (
-              <figcaption className="mt-3 text-sm text-ink-soft">
-                무료로 볼 수 있는 맛보기: {preview.title} ({preview.minutes}분)
-              </figcaption>
-            )}
-          </figure>
 
           <div className="mt-12">
             <SyllabusRow label="강사">
@@ -97,26 +76,47 @@ export default async function LecturePage(props: PageProps<"/lectures/[lectureId
               </ul>
             </SyllabusRow>
 
-            <SyllabusRow label="강의 목록">
-              <ol>
-                {lecture.chapters.map((ch) => (
-                  <li
-                    key={ch.title}
-                    className="flex items-baseline justify-between gap-6 border-t border-rule py-3 first:border-t-0 first:pt-0"
-                  >
-                    <span>
-                      {ch.title}
-                      {ch.preview && (
-                        <Link href={watchHref(ch.position)} className="ml-3 text-sm font-medium underline underline-offset-4">
-                          무료로 보기
-                        </Link>
-                      )}
-                    </span>
-                    <span className="shrink-0 text-sm text-ink-soft">{ch.minutes}분</span>
-                  </li>
-                ))}
-              </ol>
+            <SyllabusRow label="자료">
+              {lecture.materials.length === 0 ? (
+                <p className="text-ink-soft">자료를 준비하고 있어요.</p>
+              ) : (
+                <ol>
+                  {lecture.materials.map((m) => (
+                    <li
+                      key={m.id}
+                      className="flex items-baseline justify-between gap-6 border-t border-rule py-3 first:border-t-0 first:pt-0"
+                    >
+                      <span>
+                        {m.title}
+                        {m.preview && (
+                          <a
+                            href={`/api/materials/${m.id}`}
+                            className="ml-3 inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4"
+                          >
+                            <FileDown size={14} aria-hidden />
+                            맛보기 받기
+                          </a>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-sm text-ink-soft">{m.pages ? `${m.pages}쪽` : "PDF"}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <p className="mt-4 text-sm text-ink-soft">PDF로 받아요. 받을 때마다 내 학번이 찍혀요.</p>
             </SyllabusRow>
+
+            {lecture.offline && (
+              <SyllabusRow label="오프라인 수업">
+                <p className="leading-relaxed">
+                  자료 + 오프라인({won(lecture.offline.price)})을 사면 선배와 직접 만나는 수업에 참여해요. 일정과 장소는 선배가 여는
+                  오픈채팅방에서 함께 정해요.
+                </p>
+                <p className="mt-2 text-sm text-ink-soft">
+                  정원 {lecture.offline.capacity}명, {lecture.offline.remaining > 0 ? `${lecture.offline.remaining}자리 남음` : "정원이 찼어요"}
+                </p>
+              </SyllabusRow>
+            )}
 
             <SyllabusRow label={`후기 ${lecture.reviewCount}개`}>
               <Suspense fallback={null}>

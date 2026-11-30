@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { answerQuestion, type QuestionState } from "@/app/(main)/watch/[lectureId]/question-actions";
+import { answerQuestion, type QuestionState } from "@/app/(main)/class/[lectureId]/question-actions";
 import { ANSWER_MAX } from "@/lib/format";
 
 /** 강의 주인·운영자 답변. 이미 답했으면 "답변 고치기"를 눌러야 입력칸이 열린다 */

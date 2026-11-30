@@ -81,7 +81,7 @@ export async function decideVerification(_prev: DecisionState, formData: FormDat
       const existing = await sb.from("courses").select("id").eq("id", courseId).maybeSingle();
       if (!existing.data) {
         const examDate = clean(formData.get("examDate"), 10);
-        if (!ISO_DATE.test(examDate)) return fail("시험일을 골라 주세요. 환불 기한의 기준이 돼요.");
+        if (!ISO_DATE.test(examDate)) return fail("시험일을 골라 주세요. 정산 기준이 돼요.");
         const courseSemester = clean(formData.get("courseSemester"), 30);
         if (!courseSemester) return fail("이번에 열리는 학기를 적어 주세요. (예: 2026-2학기)");
         const name = clean(formData.get("courseName"), 60) || v.requested_name;

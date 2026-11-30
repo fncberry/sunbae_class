@@ -20,7 +20,7 @@ export default function LoginPage(props: PageProps<"/login">) {
         </p>
         <ul className="mt-8 max-w-[44ch] space-y-2.5 text-sm leading-relaxed text-ink-soft">
           <li>재학생 확인을 위해 @korea.ac.kr 계정만 받아요.</li>
-          <li>구매한 강의 영상에는 학번이 흐리게 표시돼요.</li>
+          <li>구매한 강의 자료에는 학번이 찍혀요.</li>
         </ul>
       </div>
       <div className="lg:col-span-5 lg:col-start-8 lg:pt-2">

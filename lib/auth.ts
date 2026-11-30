@@ -58,7 +58,7 @@ export async function requireSignedIn(nextPath: string): Promise<CurrentUser> {
 
 /**
  * 로그인 + 온보딩이 필요한 화면. 로그인 안 했으면 로그인으로, 온보딩 전이면 온보딩으로 보내고,
- * 끝나면 nextPath로 돌아온다. (시청 워터마크에 학번이 필요하므로 온보딩 전에는 열지 않는다)
+ * 끝나면 nextPath로 돌아온다. (자료 워터마크에 학번이 필요하므로 온보딩 전에는 열지 않는다)
  */
 export async function requireUser(nextPath: string): Promise<CurrentUser> {
   const user = await requireSignedIn(nextPath);

@@ -4,6 +4,12 @@
 
 import type { Course, Instructor, Lecture, MonthlySales, Review, VerificationRequest } from "./types";
 
+/** 시드용 예시 강의. 영상 시절 형태(목차·스터디반)를 그대로 둔다 (supabase/seed.sql의 원본) */
+type SeedLecture = Omit<Lecture, "offline" | "materials"> & {
+  studyGroup?: { price: number; capacity: number; remaining: number };
+  chapters: { title: string; minutes: number; preview?: boolean }[];
+};
+
 export const courses: Course[] = [
   { id: "cose213", kind: "major", track: "major", code: "COSE213", name: "자료구조", professor: "박지훈", semester: "2026-2학기", group: "정보대학", department: "컴퓨터학과", students: 182, examDate: "2026-12-16", examLabel: "기말고사" },
   { id: "cose214", kind: "major", track: "major", code: "COSE214", name: "알고리즘", professor: "남궁현", semester: "2026-2학기", group: "정보대학", department: "컴퓨터학과", students: 134, examDate: "2026-12-17", examLabel: "기말고사" },
@@ -161,7 +167,7 @@ export const instructors: Instructor[] = [
   },
 ];
 
-export const lectures: Lecture[] = [
+export const lectures: SeedLecture[] = [
   {
     id: "ds-final-tree-graph",
     courseId: "cose213",

@@ -92,7 +92,7 @@ export function OnboardingForm({
           className={inputClass}
         />
         <span id="student-id-help" className="mt-2 block leading-relaxed text-ink-faint">
-          구매한 강의 영상에 흐리게 표시돼요. 저장한 뒤에는 바꿀 수 없으니 정확히 적어 주세요.
+          구매한 강의 자료에 찍혀요. 저장한 뒤에는 바꿀 수 없으니 정확히 적어 주세요.
         </span>
       </label>
 
@@ -124,7 +124,7 @@ export function OnboardingForm({
           <dt className="text-ink-faint">수집 항목</dt>
           <dd>학교 메일, 이름, 닉네임, 학번, 학과</dd>
           <dt className="text-ink-faint">쓰는 곳</dt>
-          <dd>재학생 확인, 강의 영상 워터마크, 후기 작성자 표시, 강사 지원·정산 확인</dd>
+          <dd>재학생 확인, 강의 자료 워터마크, 후기 작성자 표시, 강사 지원·정산 확인</dd>
           <dt className="text-ink-faint">보관 기간</dt>
           <dd>탈퇴할 때까지 (결제·정산 기록은 법에 따라 5년)</dd>
         </dl>

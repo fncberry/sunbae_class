@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import type { ReviewLecture } from "@/lib/admin";
-import { courseShortLabel, minutesLabel, totalMinutes, won } from "@/lib/format";
+import { courseShortLabel, materialsLabel, won } from "@/lib/format";
 import { reviewLecture, type DecisionState } from "../actions";
 
 export function LectureReviewItem({ lecture: l }: { lecture: ReviewLecture }) {
@@ -44,19 +44,27 @@ export function LectureReviewItem({ lecture: l }: { lecture: ReviewLecture }) {
         </div>
         <div>
           <p className="text-sm text-ink-soft">
-            {won(l.price)}, 강의 {l.chapters.length}개, {minutesLabel(totalMinutes(l))}
+            자료 {won(l.price)}
+            {l.offline && `, 자료 + 오프라인 ${won(l.offline.price)} (정원 ${l.offline.capacity}명)`}, {materialsLabel(l.materials)}
           </p>
           <ol className="mt-2 text-sm">
-            {l.chapters.map((c, i) => (
-              <li key={`${i}-${c.title}`} className="flex justify-between gap-3 border-t border-rule py-1.5">
+            {l.materials.map((m) => (
+              <li key={m.id} className="flex justify-between gap-3 border-t border-rule py-1.5">
                 <span>
-                  {c.title}
-                  {i === 0 && <span className="ml-1.5 text-ink-faint">맛보기</span>}
+                  <a href={`/api/materials/${m.id}`} className="underline underline-offset-4">
+                    {m.title}
+                  </a>
+                  {m.preview && <span className="ml-1.5 text-ink-faint">맛보기</span>}
                 </span>
-                <span className="shrink-0 text-ink-soft">{c.minutes}분</span>
+                <span className="shrink-0 text-ink-soft">{m.pages ? `${m.pages}쪽` : "PDF"}</span>
               </li>
             ))}
           </ol>
+          {l.offline && (
+            <p className="mt-2 text-sm text-ink-soft">
+              오픈채팅: {l.offlineChatUrl ? <a href={l.offlineChatUrl} target="_blank" rel="noreferrer" className="underline underline-offset-4">{l.offlineChatUrl}</a> : "아직 없음"}
+            </p>
+          )}
         </div>
       </div>
 
