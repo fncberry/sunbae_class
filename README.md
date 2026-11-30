@@ -77,7 +77,7 @@ Supabase 대시보드에서 해야 하는 설정:
 | `/checkout/[orderId]` | 결제 (로그인 필요): 내 주문, 그로블 결제창 링크(운영자가 등록하지 않았으면 "아직 결제를 받을 수 없어요") |
 | `/my` | 내 강의 (로그인 필요): 수강 중인 강의와 진도, 결제 내역 |
 | `/instructor` | 강사 센터 (로그인 필요): 성적 인증 신청, 내 신청 상태, 승인된 과목의 강의 초안·검수 요청, 답을 기다리는 질문, 정산(받을 계좌·정산 예정 금액·내역) |
-| `/admin` | 운영자 (운영자만): 성적 인증 대기열, 캡처 열람(`/admin/proofs/[id]`), 강의 검수(`/admin/lectures`), 결제(`/admin/payments`: 확인할 결제, 강의별 결제창 링크), 정산(`/admin/settlements`) |
+| `/admin` | 운영자 (운영자만): 성적 인증 대기열, 캡처 열람(`/admin/proofs/[id]`), 강의 검수(`/admin/lectures`), 결제(`/admin/payments`: 확인할 결제, 강의별 결제창 링크), 정산(`/admin/settlements`). 왼쪽 메뉴의 "목록 새로고침"은 DB를 SQL로 직접 고친 뒤 공개 목록 캐시(catalog)를 바로 비운다 |
 | `/api/webhooks/groble` | 그로블 웹훅 (POST, 서명 확인) |
 
 ## 데이터

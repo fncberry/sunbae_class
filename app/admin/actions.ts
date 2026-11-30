@@ -275,3 +275,19 @@ export async function cancelSettlement(_prev: SettleState, formData: FormData): 
   refresh();
   return { status: "done", at };
 }
+
+// ─── 목록 새로고침 ────────────────────────────────────────
+
+export type RefreshState = { status: "idle" } | { status: "done"; at: number } | { status: "error"; at: number };
+
+/**
+ * 공개 목록 캐시(catalog)를 바로 비운다. 운영자 화면에서 한 작업은 자동으로 비워지지만,
+ * DB를 SQL로 직접 고쳤을 때는 최대 1시간 옛 내용이 보여서 이 버튼으로 비운다.
+ */
+export async function refreshCatalog(): Promise<RefreshState> {
+  const at = Date.now();
+  if (!(await adminOnly())) return { status: "error", at };
+  updateTag("catalog");
+  refresh();
+  return { status: "done", at };
+}

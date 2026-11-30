@@ -6,6 +6,7 @@ import { adminCounts, listLeftoverProofs, listPendingVerifications } from "@/lib
 import { requireAdmin } from "@/lib/auth";
 import { retryProofDelete } from "./actions";
 import { adminNav } from "./nav";
+import { CatalogRefresh } from "./CatalogRefresh";
 
 // 운영자가 아닌 사람에게는 404를 보여주므로, 제목에도 운영자 화면이라는 표시를 넣지 않는다
 export const metadata: Metadata = { title: "선배클래스", robots: { index: false } };
@@ -24,7 +25,7 @@ async function AdminContent() {
   const [rows, leftovers, counts] = await Promise.all([listPendingVerifications(), listLeftoverProofs(), adminCounts()]);
 
   return (
-    <DashboardShell area="운영자" nav={adminNav("verify", counts)}>
+    <DashboardShell area="운영자" nav={adminNav("verify", counts)} tools={<CatalogRefresh />}>
       <div className="max-w-6xl px-6 py-8 md:px-8 md:py-12">
         <h1 className="font-serif text-3xl font-bold">성적 인증</h1>
         <p className="mt-2 max-w-[62ch] leading-relaxed text-ink-soft">

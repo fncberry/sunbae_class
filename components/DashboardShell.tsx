@@ -5,10 +5,13 @@ type NavItem = { label: string; href: string; active?: boolean };
 export function DashboardShell({
   area,
   nav,
+  tools,
   children,
 }: {
   area: string;
   nav: NavItem[];
+  /** 메뉴 아래에 두는 도구 (운영자: 목록 새로고침) */
+  tools?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -35,6 +38,7 @@ export function DashboardShell({
             </Link>
           ))}
         </nav>
+        {tools && <div className="mt-3">{tools}</div>}
       </header>
       <aside className="hidden w-56 shrink-0 flex-col border-r border-rule px-6 py-6 md:flex">
         <Link href="/" className="font-serif text-xl font-bold">
@@ -54,6 +58,7 @@ export function DashboardShell({
             </Link>
           ))}
         </nav>
+        {tools && <div className="mt-8">{tools}</div>}
         <Link href="/" className="mt-auto text-sm text-ink-soft underline-offset-4 hover:underline">
           사이트로 돌아가기
         </Link>

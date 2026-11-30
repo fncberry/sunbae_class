@@ -14,6 +14,7 @@ import { INSTRUCTOR_SHARE_PERCENT, koDateOf, periodLabel, won } from "@/lib/form
 import type { PayoutAccount } from "@/lib/settlements";
 import { cancelSettlement, createSettlement, markSettlementPaid } from "../actions";
 import { adminNav } from "../nav";
+import { CatalogRefresh } from "../CatalogRefresh";
 import { SettleButton } from "./SettleButton";
 
 export const metadata: Metadata = { title: "선배클래스", robots: { index: false } };
@@ -37,7 +38,7 @@ async function AdminSettlements() {
   ]);
 
   return (
-    <DashboardShell area="운영자" nav={adminNav("settlements", counts)}>
+    <DashboardShell area="운영자" nav={adminNav("settlements", counts)} tools={<CatalogRefresh />}>
       <div className="max-w-5xl px-6 py-8 md:px-8 md:py-12">
         <h1 className="font-serif text-3xl font-bold">정산</h1>
         <p className="mt-2 max-w-[62ch] leading-relaxed text-ink-soft">
