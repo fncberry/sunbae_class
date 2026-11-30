@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { OPTION_LABEL, koDate, koDateOf, won } from "@/lib/format";
 import { resolvePaymentIssue } from "../actions";
 import { adminNav } from "../nav";
+import { CatalogRefresh } from "../CatalogRefresh";
 import { CheckoutLinkForm } from "./CheckoutLinkForm";
 
 export const metadata: Metadata = { title: "선배클래스", robots: { index: false } };
@@ -31,7 +32,7 @@ async function AdminPayments() {
   const [issues, lectures, counts] = await Promise.all([listPaymentIssues(), listLinkLectures(), adminCounts()]);
 
   return (
-    <DashboardShell area="운영자" nav={adminNav("payments", counts)}>
+    <DashboardShell area="운영자" nav={adminNav("payments", counts)} tools={<CatalogRefresh />}>
       <div className="max-w-5xl px-6 py-8 md:px-8 md:py-12">
         <h1 className="font-serif text-3xl font-bold">결제</h1>
 
