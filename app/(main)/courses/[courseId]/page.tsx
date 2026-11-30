@@ -1,16 +1,22 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { LectureCard } from "@/components/LectureCard";
-import { getCourse, listCourses, listLecturesByCourse } from "@/lib/data";
+import { getCourse, listLecturesByCourse } from "@/lib/data";
 import { koDate } from "@/lib/format";
 
-export async function generateStaticParams() {
-  const courses = await listCourses();
-  return courses.map((c) => ({ courseId: c.id }));
+// Netlify(OpenNext)에서는 빌드 때 generateStaticParams로 만들지 않은 주소가 500이 된다(새로 판매를 시작한 강의, 없는 주소 모두).
+// 그래서 미리 만들지 않고, 주소(params)는 <Suspense> 안에서 읽는다. 데이터는 "use cache"(catalog)로 캐시돼 있다.
+export default function CoursePage(props: PageProps<"/courses/[courseId]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto min-h-[70vh] max-w-6xl px-6 pt-14" aria-busy="true" />}>
+      <CourseContent params={props.params} />
+    </Suspense>
+  );
 }
 
-export default async function CoursePage(props: PageProps<"/courses/[courseId]">) {
-  const { courseId } = await props.params;
+async function CourseContent({ params }: { params: PageProps<"/courses/[courseId]">["params"] }) {
+  const { courseId } = await params;
   const course = await getCourse(courseId);
   if (!course) notFound();
 

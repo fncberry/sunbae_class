@@ -1,24 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { LectureTile } from "@/components/LectureTile";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { getInstructorProfile, listInstructorIds } from "@/lib/data";
+import { getInstructorProfile } from "@/lib/data";
 import { courseShortLabel, instructorMeta, koDate } from "@/lib/format";
 
-export async function generateStaticParams() {
-  const ids = await listInstructorIds();
-  return ids.map((instructorId) => ({ instructorId }));
-}
-
+// Netlify(OpenNext)에서는 빌드 때 generateStaticParams로 만들지 않은 주소가 500이 된다(새로 판매를 시작한 강의, 없는 주소 모두).
+// 그래서 미리 만들지 않고, 주소(params)는 <Suspense> 안에서 읽는다. 데이터는 "use cache"(catalog)로 캐시돼 있다.
 export async function generateMetadata(props: PageProps<"/instructors/[instructorId]">): Promise<Metadata> {
   const { instructorId } = await props.params;
   const profile = await getInstructorProfile(instructorId);
   return { title: profile ? `${profile.instructor.name} 선배 | 선배클래스` : "선배클래스" };
 }
 
-export default async function InstructorPage(props: PageProps<"/instructors/[instructorId]">) {
-  const { instructorId } = await props.params;
+export default function InstructorPage(props: PageProps<"/instructors/[instructorId]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto min-h-[70vh] max-w-6xl px-6 pt-10" aria-busy="true" />}>
+      <InstructorContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function InstructorContent({ params }: { params: PageProps<"/instructors/[instructorId]">["params"] }) {
+  const { instructorId } = await params;
   const profile = await getInstructorProfile(instructorId);
   if (!profile) notFound();
 

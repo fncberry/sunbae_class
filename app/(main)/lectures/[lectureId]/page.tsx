@@ -4,17 +4,22 @@ import { notFound } from "next/navigation";
 import { FileDown } from "lucide-react";
 import { SyllabusRow } from "@/components/SyllabusRow";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { getLecture, listLectureIds, listReviews } from "@/lib/data";
+import { getLecture, listReviews } from "@/lib/data";
 import { courseLabel, instructorMeta, koDate, materialsLabel, won } from "@/lib/format";
 import { PurchaseFallback, PurchaseSlot, ReviewSlot } from "./ViewerSlots";
 
-export async function generateStaticParams() {
-  const ids = await listLectureIds();
-  return ids.map((lectureId) => ({ lectureId }));
+// Netlify(OpenNext)에서는 빌드 때 generateStaticParams로 만들지 않은 주소가 500이 된다(새로 판매를 시작한 강의, 없는 주소 모두).
+// 그래서 미리 만들지 않고, 주소(params)는 <Suspense> 안에서 읽는다. 데이터는 "use cache"(catalog)로 캐시돼 있다.
+export default function LecturePage(props: PageProps<"/lectures/[lectureId]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto min-h-[70vh] max-w-6xl px-6 pt-10" aria-busy="true" />}>
+      <LectureContent params={props.params} />
+    </Suspense>
+  );
 }
 
-export default async function LecturePage(props: PageProps<"/lectures/[lectureId]">) {
-  const { lectureId } = await props.params;
+async function LectureContent({ params }: { params: PageProps<"/lectures/[lectureId]">["params"] }) {
+  const { lectureId } = await params;
   const lecture = await getLecture(lectureId);
   if (!lecture) notFound();
 
@@ -32,7 +37,7 @@ export default async function LecturePage(props: PageProps<"/lectures/[lectureId
           <h1 className="font-serif text-[34px] font-bold leading-[1.3]">{lecture.title}</h1>
           <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink-soft">{lecture.summary}</p>
           <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            <span>평점 {lecture.rating} (후기 {lecture.reviewCount}개)</span>
+            <span>{lecture.reviewCount > 0 ? `평점 ${lecture.rating} (후기 ${lecture.reviewCount}개)` : "아직 후기 없음"}</span>
             <span>수강생 {lecture.sales}명</span>
             <span>{materialsLabel(lecture.materials)}</span>
             {lecture.offline && <span>오프라인 수업 정원 {lecture.offline.capacity}명</span>}

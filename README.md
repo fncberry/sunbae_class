@@ -189,6 +189,7 @@ Supabase CLI를 쓰기 시작하면 `supabase migration repair --status applied 
 
 - 없는 강의·과목 주소는 "없는 페이지예요" 화면과 `noindex`가 나오지만 HTTP 상태는 200입니다.
   부분 사전 렌더링(cacheComponents)이 껍데기를 먼저 보낸 뒤 `notFound()`가 실행되기 때문입니다.
+- `/lectures/[id]`, `/courses/[id]`, `/instructors/[id]`는 빌드 때 미리 만들지 않습니다(`generateStaticParams` 없음). Netlify(OpenNext)에서는 미리 만들지 않은 주소가 500이 되기 때문에, 주소는 `<Suspense>` 안에서 읽고 데이터는 `"use cache"`(catalog)로 캐시합니다.
 
 ## 다음 단계
 
